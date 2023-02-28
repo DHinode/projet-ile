@@ -48,8 +48,8 @@ screenWidth = 930 #930
 screenHeight = 640 #640
 
 # world dimensions (ie. nb of cells in total)
-worldWidth = 32
-worldHeight = 32
+worldWidth = 70
+worldHeight = 70
 
 # set surface of displayed tiles (ie. nb of cells that are rendered) -- must be superior to worldWidth and worldHeight
 viewWidth = 32 #32
@@ -265,70 +265,159 @@ def setCoord(x_offset, y_offset, terrain, hauteur):
             setHeightAt( x+x_offset, y+y_offset, hauteur[x][y] )
             setObjectAt( x+x_offset, y+y_offset, -1 ) # add a virtual object: not displayed, but used to forbid agent(s) to come here.
 
+def setCoord2(x_offset, y_offset, terrain, hauteur):
+    for x in range( len( terrain[0] ) ):
+        for y in range( len( terrain ) ):
+            if terrain[x][y]!=0:
+                setTerrainAt( x+x_offset, y+y_offset, terrain[x][y] )
+                setHeightAt( x+x_offset, y+y_offset, hauteur[x][y] )
+                setObjectAt( x+x_offset, y+y_offset, -1 ) # add a virtual object: not displayed, but used to forbid agent(s) to come here.
 
 
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ###
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ###
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ###
+            #SHAPE
+# add squarre shape
+carre = [
+    [ 1, 1, 1, 1, 1 ],
+    [ 1, 1, 1, 1, 1 ],
+    [ 1, 1, 1, 1, 1 ],
+    [ 1, 1, 1, 1, 1 ],
+    [ 1, 1, 1, 1, 1 ],
+]
+carreHauteur = [
+    [ 1, 1, 1, 1, 1 ],
+    [ 1, 1, 1, 1, 1 ],
+    [ 1, 1, 1, 1, 1 ],
+    [ 1, 1, 1, 1, 1 ],
+    [ 1, 1, 1, 1, 1 ],
+]
+# L shape
+L = [
+    [ 1, 1, 0, 0, 0 ],
+    [ 1, 1, 0, 0, 0 ],
+    [ 1, 1, 0, 0, 0 ],
+    [ 1, 1, 1, 1, 1 ],
+    [ 1, 1, 1, 1, 1 ],
+]
+LHauteur = [
+    [ 1, 1, 0, 0, 0 ],
+    [ 1, 1, 0, 0, 0 ],
+    [ 1, 1, 0, 0, 0 ],
+    [ 1, 1, 1, 1, 1 ],
+    [ 1, 1, 1, 1, 1 ],
+]
+# I Shape
+I = [
+    [ 1, 1, 1, 1, 1 ],
+    [ 0, 1, 1, 1, 0 ],
+    [ 0, 0, 1, 0, 0 ],
+    [ 0, 1, 1, 1, 0 ],
+    [ 1, 1, 1, 1, 1 ],
+]
+IHauteur = [
+    [ 1, 1, 1, 1, 1 ],
+    [ 0, 1, 1, 1, 0 ],
+    [ 0, 0, 1, 0, 0 ],
+    [ 0, 1, 1, 1, 0 ],
+    [ 1, 1, 1, 1, 1 ],
+]
+#Zshape
+Z = [
+    [ 1, 1, 1, 1, 1 ],
+    [ 0, 0, 1, 1, 0 ],
+    [ 0, 1, 1, 0, 0 ],
+    [ 1, 1, 0, 0, 0 ],
+    [ 1, 1, 1, 1, 1 ],
+]
+ZHauteur = [
+    [ 1, 1, 1, 1, 1 ],
+    [ 0, 0, 1, 1, 0 ],
+    [ 0, 1, 1, 0, 0 ],
+    [ 1, 1, 0, 0, 0 ],
+    [ 1, 1, 1, 1, 1 ],
+]
+#E-shape
+
+E = [
+    [ 1, 1, 1, 1, 1 ],
+    [ 1, 1, 1, 0, 0 ],
+    [ 1, 1, 1, 1, 0 ],
+    [ 1, 1, 1, 0, 0 ],
+    [ 1, 1, 1, 1, 1 ],
+]
+EHauteur = [
+    [ 1, 1, 1, 1, 1 ],
+    [ 1, 1, 1, 0, 0 ],
+    [ 1, 1, 1, 1, 0 ],
+    [ 1, 1, 1, 0, 0 ],
+    [ 1, 1, 1, 1, 1 ],
+]
+# add another pyramid-shape building with a tree on top
+building2TerrainMap = [
+[ 0, 1, 1, 1, 0 ],
+[ 1, 1, 1, 1, 1 ],
+[ 1, 1, 1, 1, 1 ],
+[ 1, 1, 1, 1, 1 ],
+[ 0, 1, 1, 1, 0 ]
+]
+building2HeightMap = [
+[ 0, 1, 1, 1, 0 ],
+[ 1, 1, 1, 1, 1 ],
+[ 1, 1, 1, 1, 1 ],
+[ 1, 1, 1, 1, 1 ],
+[ 0, 1, 1, 1, 0 ]
+]
+
+patternmap =[(carre,carreHauteur),(L,LHauteur),(I,IHauteur),(Z,ZHauteur),(E,EHauteur),(building2TerrainMap,building2HeightMap)]
+
+rotation =[[[0,0,0,0,1],
+            [0,0,0,1,0],
+            [0,0,1,0,0],
+            [0,1,0,0,0],
+            [1,0,0,0,0],],
+            [[1,0,0,0,0],
+            [0,1,0,0,0],
+            [0,0,1,0,0],
+            [0,0,0,1,0],
+            [0,0,0,0,1],]]
+
+#MULTIPLIE DES MATRIX UNIQUEMENT POUR MATRICE CARRE
+def multMatrix(M1,M2):
+    result=[[0 for i in range(len(M2))] for j in range(len(M2))]
+    for i in range(len(M1)):
+        for j in range(len(M2[0])):
+            for k in range(len(M2)):
+                result[i][j] += M1[i][k] * M2[k][j]
+    return result
+###########################################################################
+
+def randCollePattern(offsetX,offsetY, listpattern) :
+    patternTerrain,patternHauteur=listpattern[randint(0,len(listpattern)-1)] #on prend lelement et on defait le couple
+
+    #opelem gauss colone
+    randrotC=rotation[randint(0,1)] 
+    patternTerrain,patternHauteur=multMatrix(patternTerrain,randrotC),multMatrix(patternHauteur,randrotC)
+
+    #opelem gauss ligne
+    randrotL=rotation[randint(0,1)] 
+    patternTerrain,patternHauteur=multMatrix(randrotL,patternTerrain),multMatrix(randrotL,patternHauteur)
+
+    #on colle le pattern sur la map
+    setCoord2(offsetX, offsetY,patternTerrain,patternHauteur)
+    return
 
 def initWorld():
     global xAgent, yAgent
 
-    # add a pyramid-shape building
-    carre = [
-        [ 1, 1, 1, 1, 1 ],
-        [ 1, 1, 1, 1, 1 ],
-        [ 1, 1, 1, 1, 1 ],
-        [ 1, 1, 1, 1, 1 ],
-        [ 1, 1, 1, 1, 1 ],
-    ]
-    carreHauteur = [
-        [ 1, 1, 1, 1, 1 ],
-        [ 1, 1, 1, 1, 1 ],
-        [ 1, 1, 1, 1, 1 ],
-        [ 1, 1, 1, 1, 1 ],
-        [ 1, 1, 1, 1, 1 ],
-    ]
-    setCoord(worldWidth // 2 - 1, worldHeight // 2 - 1,carre, carreHauteur)
+    #on prend un pattern au hasard et on colle au milieux de la map
+    X=(worldHeight//2-1)
+    Y=(worldWidth//2-1)
+    for i in range(worldHeight//3): #c'est ici qu'on regle de ratio de terre
+        #on repete l'operation factoriel taille de la map pour avoir une terre pleine
+        [randCollePattern(  (X+randint((-i) ,(i)))%(worldHeight-(5+3))+3 ,(Y+randint((-i) ,(i)))%(worldWidth-(5+3))+3 , patternmap) for y in range(i)] 
 
-    L = [
-        [ 1, 1, 1, 1, 1 ],
-        [ 1, 1, 1, 1, 1 ],
-        [ 1, 1, 1, 1, 1 ],
-        [ 1, 1, 1, 1, 1 ],
-        [ 1, 1, 1, 1, 1 ],
-    ]
-    LHauteur = [
-        [ 1, 1, 1, 1, 1 ],
-        [ 1, 2, 2, 1, 1 ],
-        [ 1, 2, 2, 1, 1 ],
-        [ 1, 1, 1, 1, 1 ],
-        [ 1, 1, 1, 1, 1 ],
-    ]
-    
-    # add another pyramid-shape building with a tree on top
-    building2TerrainMap = [
-    [ 0, 1, 1, 1, 1, 1, 0 ],
-    [ 1, 1, 1, 1, 1, 1, 1 ],
-    [ 1, 1, 1, 1, 1, 1, 1 ],
-    [ 1, 1, 1, 1, 1, 1, 1 ],
-    [ 1, 1, 1, 1, 1, 1, 1 ],
-    [ 1, 1, 1, 1, 1, 1, 1 ],
-    [ 1, 1, 1, 1, 1, 1, 1 ],
-    [ 1, 1, 1, 1, 1, 1, 1 ],
-    [ 0, 1, 1, 1, 1, 1, 0 ]
-    ]
-    building2HeightMap = [
-    [ 0, 1, 1, 1, 1, 1, 0 ],
-    [ 1, 1, 1, 1, 1, 1, 1 ],
-    [ 1, 1, 1, 1, 1, 1, 1 ],
-    [ 1, 1, 1, 1, 1, 1, 1 ],
-    [ 1, 1, 1, 1, 1, 1, 1 ],
-    [ 1, 1, 1, 1, 1, 1, 1 ],
-    [ 1, 1, 1, 1, 1, 1, 1 ],
-    [ 1, 1, 1, 1, 1, 1, 1 ],
-    [ 0, 1, 1, 1, 1, 1, 0 ]
-    ]
     x_offset = 4
     y_offset = 13
     for x in range( len( building2TerrainMap[0] ) ):
@@ -336,7 +425,7 @@ def initWorld():
             setTerrainAt( x+x_offset, y+y_offset, building2TerrainMap[y][x] )
             setHeightAt( x+x_offset, y+y_offset, building2HeightMap[y][x] )
             setObjectAt( x+x_offset, y+y_offset, -1 ) # add a virtual object: not displayed, but used to forbid agent(s) to come here.
-    #setObjectAt( x_offset+3, y_offset+4, treeId )
+    setObjectAt( x_offset+3, y_offset+4, treeId )
 
     #ARCH
     """
@@ -429,8 +518,8 @@ def stepWorld( it = 0 ):
             xAgent = xAgentNew
             yAgent = yAgentNew
             setAgentAt(xAgent,yAgent,invaderId)
-        #if verbose == True:
-        #    print (it,": agent(",xAgent,",",yAgent,")")
+        if verbose == True:
+           print (it,": agent(",xAgent,",",yAgent,")")
 
     return
 
