@@ -48,14 +48,14 @@ screenWidth = 930 #930
 screenHeight = 640 #640
 
 # world dimensions (ie. nb of cells in total)
-worldWidth = 70
-worldHeight = 70
+worldWidth = 140
+worldHeight = 140
 
 # set surface of displayed tiles (ie. nb of cells that are rendered) -- must be superior to worldWidth and worldHeight
 viewWidth = 32 #32
 viewHeight = 32 #32
 
-scaleMultiplier = 0.25 # re-scaling of loaded images
+scaleMultiplier = 0.30 # re-scaling of loaded images
 
 objectMapLevels = 8 # number of levels for the objectMap. This determines how many objects you can pile upon one another.
 
@@ -81,12 +81,14 @@ def parameterInit():
 xViewOffset = 0
 yViewOffset = 0
 
-addNoise = False
+addNoise = True
 
 maxFps = 30 # set up maximum number of frames-per-second
 
 verbose = False # display message in console on/off
 verboseFps = True # display FPS every once in a while
+
+
 
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ###
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ###
@@ -95,7 +97,7 @@ verboseFps = True # display FPS every once in a while
 
 pygame.init()
 
-#pygame.key.set_repeat(5,5)
+pygame.key.set_repeat(5,5)
 
 fpsClock = pygame.time.Clock()
 
@@ -174,6 +176,8 @@ agentMap   = [x[:] for x in [[0] * worldWidth] * worldHeight]
 xScreenOffset = screenWidth/2 - tileTotalWidth/2
 yScreenOffset = 3*tileTotalHeight # border. Could be 0.
 
+
+
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ###
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ###
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ###
@@ -234,6 +238,10 @@ def getHeightAt(x,y):
 def setHeightAt(x,y,height):
     heightMap[y][x] = height
 
+def setHeightAt2(x,y,height): #version accumulative
+    if heightMap[y][x]<height:
+        heightMap[y][x] = height
+
 def getObjectAt(x,y,level=0):
     if level < objectMapLevels:
         return objectMap[level][y][x]
@@ -265,12 +273,12 @@ def setCoord(x_offset, y_offset, terrain, hauteur):
             setHeightAt( x+x_offset, y+y_offset, hauteur[x][y] )
             setObjectAt( x+x_offset, y+y_offset, -1 ) # add a virtual object: not displayed, but used to forbid agent(s) to come here.
 
-def setCoord2(x_offset, y_offset, terrain, hauteur):
+def setCoord2(x_offset, y_offset, terrain, hauteur):# version accumulative
     for x in range( len( terrain[0] ) ):
         for y in range( len( terrain ) ):
             if terrain[x][y]!=0:
                 setTerrainAt( x+x_offset, y+y_offset, terrain[x][y] )
-                setHeightAt( x+x_offset, y+y_offset, hauteur[x][y] )
+                setHeightAt2( x+x_offset, y+y_offset, hauteur[x][y] )
                 setObjectAt( x+x_offset, y+y_offset, -1 ) # add a virtual object: not displayed, but used to forbid agent(s) to come here.
 
 
@@ -293,6 +301,7 @@ carreHauteur = [
     [ 1, 1, 1, 1, 1 ],
     [ 1, 1, 1, 1, 1 ],
 ]
+
 # L shape
 L = [
     [ 1, 1, 0, 0, 0 ],
@@ -416,7 +425,10 @@ def initWorld():
     Y=(worldWidth//2-1)
     for i in range(worldHeight//3): #c'est ici qu'on regle de ratio de terre
         #on repete l'operation factoriel taille de la map pour avoir une terre pleine
-        [randCollePattern(  (X+randint((-i) ,(i)))%(worldHeight-(5+3))+3 ,(Y+randint((-i) ,(i)))%(worldWidth-(5+3))+3 , patternmap) for y in range(i)] 
+        #ile en forme de carre
+        [randCollePattern(  (X+randint((-i) ,(i)))%(worldHeight-(5+3))+3 ,(Y+randint((-i) ,(i)))%(worldWidth-(5+3))+3 , patternmap) for y in range(2*i)] 
+        #ile en forme d'etoile
+        #[randCollePattern(  (X+i*[1,-1,0][randint(0,2)]+randint((-3),(3)))%(worldHeight-(5+3))+3 ,(Y+i*[1,-1,0][randint(0,2)]+randint((-3),(3)))%(worldWidth-(5+3))+3 , patternmap) for y in range(i)] 
 
     x_offset = 4
     y_offset = 13
@@ -482,19 +494,25 @@ def stepWorld( it = 0 ):
 
             heightNoise = 0
             if addNoise == True: # add sinusoidal noise on height positions
-                if it%int(math.pi*2*199) < int(math.pi*199):
-                    # v1.
-                    heightNoise = math.sin(it/23+yTile) * math.sin(it/7+xTile) * heightMultiplier/10 + math.cos(it/17+yTile+xTile) * math.cos(it/31+yTile) * heightMultiplier
-                    heightNoise = math.sin(it/199) * heightNoise
-                else:
-                    # v2.
-                    heightNoise = math.sin(it/13+yTile*19) * math.cos(it/17+xTile*41) * heightMultiplier
-                    heightNoise = math.sin(it/199) * heightNoise
+                if terrainMap[yTile][xTile]==0:
+                        # v1.
+                        heightNoise = math.sin(it/23+yTile) * math.sin(it/7+xTile) * heightMultiplier/10 + math.cos(it/17+yTile+xTile) * math.cos(it/31+yTile) * heightMultiplier
+                        heightNoise = math.sin(it/199) * heightNoise
+                # if it%int(math.pi*2*199) < int(math.pi*199):
+                #         # v1.
+                #         heightNoise = math.sin(it/23+yTile) * math.sin(it/7+xTile) * heightMultiplier/10 + math.cos(it/17+yTile+xTile) * math.cos(it/31+yTile) * heightMultiplier
+                #         heightNoise = math.sin(it/199) * heightNoise
+                # else:
+                #     # v2.
+                #     heightNoise = math.sin(it/13+yTile*19) * math.cos(it/17+xTile*41) * heightMultiplier
+                #     heightNoise = math.sin(it/199) * heightNoise
 
             height = getHeightAt( xTile , yTile ) * heightMultiplier + heightNoise
 
             xScreen = xScreenOffset + x * tileTotalWidth / 2 - y * tileTotalWidth / 2
             yScreen = yScreenOffset + y * tileVisibleHeight / 2 + x * tileVisibleHeight / 2 - height
+
+            
 
             screen.blit( tileType[ getTerrainAt( xTile , yTile ) ] , (xScreen, yScreen)) # display terrain
 
