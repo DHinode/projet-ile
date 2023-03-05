@@ -1,6 +1,7 @@
-#
-# World of Isotiles
-# Author: nicolas.bredeche(at)sorbonne-universite.fr
+# 
+# Authors : Lili ZHENG and Emilie LIN
+# 
+# Based on: World of Isotiles from nicolas.bredeche(at)sorbonne-universite.fr
 #
 # Started: 2018-11-17
 # purpose: basic code developped for teaching artificial life and ecological simulation at Sorbonne Univ. (SU)
@@ -30,7 +31,7 @@ import datetime
 from random import *
 import math
 import time
-from Agent import *
+#from Agent import *
 
 import pygame
 from pygame.locals import *
@@ -48,14 +49,14 @@ screenWidth = 930 #930
 screenHeight = 640 #640
 
 # world dimensions (ie. nb of cells in total)
-worldWidth = 140
-worldHeight = 140
+worldWidth = 32
+worldHeight = 32
 
 # set surface of displayed tiles (ie. nb of cells that are rendered) -- must be superior to worldWidth and worldHeight
 viewWidth = 32 #32
 viewHeight = 32 #32
 
-scaleMultiplier = 0.30 # re-scaling of loaded images
+scaleMultiplier = 0.25 # re-scaling of loaded images
 
 objectMapLevels = 8 # number of levels for the objectMap. This determines how many objects you can pile upon one another.
 
@@ -129,10 +130,10 @@ def loadImage(filename):
 tileType = [
     loadImage('assets/basic111x128/platformerTile_05.png'), #water
     loadImage('assets/basic111x128/platformerTile_48_ret.png'), # grass
-    loadImage('assets/ext/isometric-blocks/PNG/Platformer tiles/platformerTile_33.png'), # brick
-    loadImage('assets/ext/isometric-blocks/PNG/Abstract tiles/abstractTile_12.png'), # blue grass (?)
-    loadImage('assets/ext/isometric-blocks/PNG/Abstract tiles/abstractTile_09.png'), # grey brock
-    loadImage('assets/basic111x128/platformerTile_04.png')
+    loadImage('assets/basic111x128/platformerTile_33.png'), # brick
+    loadImage('assets/basic111x128/abstractTile_12.png'), # blue grass (?)
+    loadImage('assets/basic111x128/abstractTile_09.png'), # grey brock
+    loadImage('assets/basic111x128/platformerTile_04.png') #sand
 ]
 
 objectType = [
@@ -148,7 +149,8 @@ agentType = [
 ]
 
 noObjectId = noAgentId = 0
-grassId = 0
+waterId = 0
+grassId = 1
 treeId = 1
 burningTreeId =3
 invaderId = 1
@@ -365,18 +367,18 @@ EHauteur = [
 ]
 # add another pyramid-shape building with a tree on top
 building2TerrainMap = [
-[ 0, 1, 1, 1, 0 ],
-[ 1, 1, 1, 1, 1 ],
-[ 1, 1, 1, 1, 1 ],
-[ 1, 1, 1, 1, 1 ],
-[ 0, 1, 1, 1, 0 ]
+    [ 0, 1, 1, 1, 0 ],
+    [ 1, 1, 1, 1, 1 ],
+    [ 1, 1, 1, 1, 1 ],
+    [ 1, 1, 1, 1, 1 ],
+    [ 0, 1, 1, 1, 0 ]
 ]
 building2HeightMap = [
-[ 0, 1, 1, 1, 0 ],
-[ 1, 1, 1, 1, 1 ],
-[ 1, 1, 1, 1, 1 ],
-[ 1, 1, 1, 1, 1 ],
-[ 0, 1, 1, 1, 0 ]
+    [ 0, 1, 1, 1, 0 ],
+    [ 1, 1, 1, 1, 1 ],
+    [ 1, 1, 1, 1, 1 ],
+    [ 1, 1, 1, 1, 1 ],
+    [ 0, 1, 1, 1, 0 ]
 ]
 
 patternmap =[(carre,carreHauteur),(L,LHauteur),(I,IHauteur),(Z,ZHauteur),(E,EHauteur),(building2TerrainMap,building2HeightMap)]
@@ -403,7 +405,7 @@ def multMatrix(M1,M2):
 ###########################################################################
 
 def randCollePattern(offsetX,offsetY, listpattern) :
-    patternTerrain,patternHauteur=listpattern[randint(0,len(listpattern)-1)] #on prend lelement et on defait le couple
+    patternTerrain,patternHauteur=listpattern[randint(0,len(listpattern)-1)] #on prend l'element et on defait le couple
 
     #opelem gauss colone
     randrotC=rotation[randint(0,1)] 
@@ -462,7 +464,7 @@ def initWorld():
     for i in range(nbTrees):
         x = randint(0,getWorldWidth()-1)
         y = randint(0,getWorldHeight()-1)
-        while getTerrainAt(x,y) != 0 or getObjectAt(x,y) != 0:
+        while getTerrainAt(x,y) != 1 and getObjectAt(x,y, 1) != 1:
             x = randint(0,getWorldWidth()-1)
             y = randint(0,getWorldHeight()-1)
         setObjectAt(x,y,treeId)
@@ -471,10 +473,11 @@ def initWorld():
     for i in range(nbBurningTrees):
         x = randint(0,getWorldWidth()-1)
         y = randint(0,getWorldHeight()-1)
-        while getTerrainAt(x,y) != 0 or getObjectAt(x,y) != 0:
+        while getTerrainAt(x,y) != 1 and getObjectAt(x,y, 1) != 1:
             x = randint(0,getWorldWidth()-1)
             y = randint(0,getWorldHeight()-1)
-        setObjectAt(x,y,burningTreeId)
+        setObjectAt(x, y,burningTreeId)
+    
 
 
 ##
@@ -495,9 +498,9 @@ def stepWorld( it = 0 ):
             heightNoise = 0
             if addNoise == True: # add sinusoidal noise on height positions
                 if terrainMap[yTile][xTile]==0:
-                        # v1.
-                        heightNoise = math.sin(it/23+yTile) * math.sin(it/7+xTile) * heightMultiplier/10 + math.cos(it/17+yTile+xTile) * math.cos(it/31+yTile) * heightMultiplier
-                        heightNoise = math.sin(it/199) * heightNoise
+                    # v1.
+                    heightNoise = math.sin(it/23+yTile) * math.sin(it/7+xTile) * heightMultiplier/10 + math.cos(it/17+yTile+xTile) * math.cos(it/31+yTile) * heightMultiplier
+                    heightNoise = math.sin(it/199) * heightNoise
                 # if it%int(math.pi*2*199) < int(math.pi*199):
                 #         # v1.
                 #         heightNoise = math.sin(it/23+yTile) * math.sin(it/7+xTile) * heightMultiplier/10 + math.cos(it/17+yTile+xTile) * math.cos(it/31+yTile) * heightMultiplier
