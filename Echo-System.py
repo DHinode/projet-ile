@@ -1,7 +1,6 @@
-# 
-# Authors : Lili ZHENG and Emilie LIN
-# 
-# Based on: World of Isotiles from nicolas.bredeche(at)sorbonne-universite.fr
+#
+# World of Isotiles
+# Author: nicolas.bredeche(at)sorbonne-universite.fr
 #
 # Started: 2018-11-17
 # purpose: basic code developped for teaching artificial life and ecological simulation at Sorbonne Univ. (SU)
@@ -31,7 +30,10 @@ import datetime
 from random import *
 import math
 import time
-#from Agent import *
+
+#importation fichier local Agent.py
+from Agent import *
+from Joueur import *
 
 import pygame
 from pygame.locals import *
@@ -49,8 +51,8 @@ screenWidth = 930 #930
 screenHeight = 640 #640
 
 # world dimensions (ie. nb of cells in total)
-worldWidth = 32
-worldHeight = 32
+worldWidth = 140
+worldHeight = 140
 
 # set surface of displayed tiles (ie. nb of cells that are rendered) -- must be superior to worldWidth and worldHeight
 viewWidth = 32 #32
@@ -59,6 +61,8 @@ viewHeight = 32 #32
 scaleMultiplier = 0.25 # re-scaling of loaded images
 
 objectMapLevels = 8 # number of levels for the objectMap. This determines how many objects you can pile upon one another.
+
+# agents = []
 
 def parameterInit():
     # display screen dimensions
@@ -82,7 +86,7 @@ def parameterInit():
 xViewOffset = 0
 yViewOffset = 0
 
-addNoise = True
+addNoise = 0
 
 maxFps = 30 # set up maximum number of frames-per-second
 
@@ -130,10 +134,10 @@ def loadImage(filename):
 tileType = [
     loadImage('assets/basic111x128/platformerTile_05.png'), #water
     loadImage('assets/basic111x128/platformerTile_48_ret.png'), # grass
-    loadImage('assets/basic111x128/platformerTile_33.png'), # brick
-    loadImage('assets/basic111x128/abstractTile_12.png'), # blue grass (?)
-    loadImage('assets/basic111x128/abstractTile_09.png'), # grey brock
-    loadImage('assets/basic111x128/platformerTile_04.png') #sand
+    loadImage('assets/ext/isometric-blocks/PNG/Platformer tiles/platformerTile_33.png'), # brick
+    loadImage('assets/ext/isometric-blocks/PNG/Abstract tiles/abstractTile_12.png'), # blue grass (?)
+    loadImage('assets/ext/isometric-blocks/PNG/Abstract tiles/abstractTile_09.png'), # grey brock
+    loadImage('assets/basic111x128/platformerTile_04.png')
 ]
 
 objectType = [
@@ -149,8 +153,7 @@ agentType = [
 ]
 
 noObjectId = noAgentId = 0
-waterId = 0
-grassId = 1
+grassId = 0
 treeId = 1
 burningTreeId =3
 invaderId = 1
@@ -275,13 +278,13 @@ def setCoord(x_offset, y_offset, terrain, hauteur):
             setHeightAt( x+x_offset, y+y_offset, hauteur[x][y] )
             setObjectAt( x+x_offset, y+y_offset, -1 ) # add a virtual object: not displayed, but used to forbid agent(s) to come here.
 
-def setCoord2(x_offset, y_offset, terrain, hauteur):# version accumulative
+def setCoordMarchable(x_offset, y_offset, terrain, hauteur):# version accumulative
     for x in range( len( terrain[0] ) ):
         for y in range( len( terrain ) ):
             if terrain[x][y]!=0:
                 setTerrainAt( x+x_offset, y+y_offset, terrain[x][y] )
                 setHeightAt2( x+x_offset, y+y_offset, hauteur[x][y] )
-                setObjectAt( x+x_offset, y+y_offset, -1 ) # add a virtual object: not displayed, but used to forbid agent(s) to come here.
+                setObjectAt( x+x_offset, y+y_offset, 0 )
 
 
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ###
@@ -367,18 +370,18 @@ EHauteur = [
 ]
 # add another pyramid-shape building with a tree on top
 building2TerrainMap = [
-    [ 0, 1, 1, 1, 0 ],
-    [ 1, 1, 1, 1, 1 ],
-    [ 1, 1, 1, 1, 1 ],
-    [ 1, 1, 1, 1, 1 ],
-    [ 0, 1, 1, 1, 0 ]
+[ 0, 1, 1, 1, 0 ],
+[ 1, 1, 1, 1, 1 ],
+[ 1, 1, 1, 1, 1 ],
+[ 1, 1, 1, 1, 1 ],
+[ 0, 1, 1, 1, 0 ]
 ]
 building2HeightMap = [
-    [ 0, 1, 1, 1, 0 ],
-    [ 1, 1, 1, 1, 1 ],
-    [ 1, 1, 1, 1, 1 ],
-    [ 1, 1, 1, 1, 1 ],
-    [ 0, 1, 1, 1, 0 ]
+[ 0, 1, 1, 1, 0 ],
+[ 1, 1, 1, 1, 1 ],
+[ 1, 1, 1, 1, 1 ],
+[ 1, 1, 1, 1, 1 ],
+[ 0, 1, 1, 1, 0 ]
 ]
 
 patternmap =[(carre,carreHauteur),(L,LHauteur),(I,IHauteur),(Z,ZHauteur),(E,EHauteur),(building2TerrainMap,building2HeightMap)]
@@ -405,7 +408,7 @@ def multMatrix(M1,M2):
 ###########################################################################
 
 def randCollePattern(offsetX,offsetY, listpattern) :
-    patternTerrain,patternHauteur=listpattern[randint(0,len(listpattern)-1)] #on prend l'element et on defait le couple
+    patternTerrain,patternHauteur=listpattern[randint(0,len(listpattern)-1)] #on prend lelement et on defait le couple
 
     #opelem gauss colone
     randrotC=rotation[randint(0,1)] 
@@ -416,11 +419,11 @@ def randCollePattern(offsetX,offsetY, listpattern) :
     patternTerrain,patternHauteur=multMatrix(randrotL,patternTerrain),multMatrix(randrotL,patternHauteur)
 
     #on colle le pattern sur la map
-    setCoord2(offsetX, offsetY,patternTerrain,patternHauteur)
+    setCoordMarchable(offsetX, offsetY,patternTerrain,patternHauteur)
     return
 
 def initWorld():
-    global xAgent, yAgent
+    global xAgent, yAgent, agents
 
     #on prend un pattern au hasard et on colle au milieux de la map
     X=(worldHeight//2-1)
@@ -442,7 +445,6 @@ def initWorld():
     setObjectAt( x_offset+3, y_offset+4, treeId )
 
     #ARCH
-    """
     for c in [(20,2),(30,2),(30,12),(20,12)]:
         for level in range(0,objectMapLevels):
             setObjectAt(c[0],c[1],blockId,level)
@@ -452,7 +454,7 @@ def initWorld():
         setObjectAt(21+i,12,blockId,objectMapLevels-1)
         setObjectAt(20,3+i,blockId,objectMapLevels-1)
         setObjectAt(30,3+i,blockId,objectMapLevels-1)
-    """
+
 
     xAgent = yAgent = 0
     while getTerrainAt(xAgent,yAgent) != 0:
@@ -464,7 +466,7 @@ def initWorld():
     for i in range(nbTrees):
         x = randint(0,getWorldWidth()-1)
         y = randint(0,getWorldHeight()-1)
-        while getTerrainAt(x,y) != 1 and getObjectAt(x,y, 1) != 1:
+        while getTerrainAt(x,y) != 0 or getObjectAt(x,y) != 0:
             x = randint(0,getWorldWidth()-1)
             y = randint(0,getWorldHeight()-1)
         setObjectAt(x,y,treeId)
@@ -473,14 +475,11 @@ def initWorld():
     for i in range(nbBurningTrees):
         x = randint(0,getWorldWidth()-1)
         y = randint(0,getWorldHeight()-1)
-        while getTerrainAt(x,y) != 1 and getObjectAt(x,y, 1) != 1:
+        while getTerrainAt(x,y) != 0 or getObjectAt(x,y) != 0:
             x = randint(0,getWorldWidth()-1)
             y = randint(0,getWorldHeight()-1)
-        setObjectAt(x, y,burningTreeId)
-    
+        setObjectAt(x,y,burningTreeId)
 
-
-##
 
 def stepWorld( it = 0 ):
     global xAgent, yAgent, xViewOffset, yViewOffset
@@ -495,21 +494,19 @@ def stepWorld( it = 0 ):
             xTile = ( xViewOffset + x + getWorldWidth() ) % getWorldWidth()
             yTile = ( yViewOffset + y + getWorldHeight() ) % getWorldHeight()
 
-            heightNoise = 0
-            if addNoise == True: # add sinusoidal noise on height positions
+            heightNoise = -8 #en pixel permet de reajuster le niveau de l'eau
+
+            if addNoise%3 == 1: #nombre de type de vague
                 if terrainMap[yTile][xTile]==0:
                     # v1.
                     heightNoise = math.sin(it/23+yTile) * math.sin(it/7+xTile) * heightMultiplier/10 + math.cos(it/17+yTile+xTile) * math.cos(it/31+yTile) * heightMultiplier
-                    heightNoise = math.sin(it/199) * heightNoise
-                # if it%int(math.pi*2*199) < int(math.pi*199):
-                #         # v1.
-                #         heightNoise = math.sin(it/23+yTile) * math.sin(it/7+xTile) * heightMultiplier/10 + math.cos(it/17+yTile+xTile) * math.cos(it/31+yTile) * heightMultiplier
-                #         heightNoise = math.sin(it/199) * heightNoise
-                # else:
-                #     # v2.
-                #     heightNoise = math.sin(it/13+yTile*19) * math.cos(it/17+xTile*41) * heightMultiplier
-                #     heightNoise = math.sin(it/199) * heightNoise
-
+                    heightNoise = math.sin(it/199) * heightNoise/2
+            elif addNoise%3==2:
+                if terrainMap[yTile][xTile]==0:
+                    # v2.
+                    heightNoise = math.sin(it/13+yTile*19) * math.cos(it/17+xTile*41) * heightMultiplier
+                    heightNoise = math.sin(it/199) * heightNoise/2
+                
             height = getHeightAt( xTile , yTile ) * heightMultiplier + heightNoise
 
             xScreen = xScreenOffset + x * tileTotalWidth / 2 - y * tileTotalWidth / 2
@@ -530,15 +527,20 @@ def stepWorld( it = 0 ):
     if it % (maxFps/10) == 0:
         xAgentNew = xAgent
         yAgentNew = yAgent
-        if random() < 0.5:
-            xAgentNew = ( xAgent + [-1,+1][randint(0,1)] + getWorldWidth() ) % getWorldWidth()
+        #soit on va a gauche soit a droite
+        if random() < 0.25:
+            xAgentNew = ( xAgent + [-1,+1,0][randint(0,2)] + getWorldWidth() ) % getWorldWidth()
+            yAgentNew = ( yAgent + [-1,+1,0][randint(0,2)] + getWorldHeight() ) % getWorldHeight()
         else:
-            yAgentNew = ( yAgent + [-1,+1][randint(0,1)] + getWorldHeight() ) % getWorldHeight()
+            xAgentNew = ( xAgent + 1+ getWorldWidth() ) % getWorldWidth()
+            yAgentNew = ( yAgent + 1 + getWorldHeight() ) % getWorldHeight()
+        #maj de la position en fonction du terrain
         if getObjectAt(xAgentNew,yAgentNew) == 0: # dont move if collide with object (note that negative values means cell cannot be walked on)
             setAgentAt(xAgent,yAgent,noAgentId)
             xAgent = xAgentNew
             yAgent = yAgentNew
             setAgentAt(xAgent,yAgent,invaderId)
+
         if verbose == True:
            print (it,": agent(",xAgent,",",yAgent,")")
 
@@ -560,19 +562,19 @@ timeStampStart = timeStamp = datetime.datetime.now().timestamp()
 
 it = itStamp = 0
 
+############boucle du jeu##############
 userExit = False
-
 while userExit == False:
 
     if it != 0 and it % 100 == 0 and verboseFps:
         print ("[fps] ", ( it - itStamp ) / ( datetime.datetime.now().timestamp()-timeStamp ) )
         timeStamp = datetime.datetime.now().timestamp()
         itStamp = it
-
     #screen.blit(pygame.font.render(str(currentFps), True, (255,255,255)), (screenWidth-100, screenHeight-50))
 
     stepWorld(it)
 
+    ####################Key COMMAND######################
     # continuous stroke
     keys = pygame.key.get_pressed()
     if keys[pygame.K_LEFT] and not ( keys[pygame.K_LSHIFT] or keys[pygame.K_RSHIFT] ) and xViewOffset > 0:
@@ -594,21 +596,28 @@ while userExit == False:
 
     # single stroke
     for event in pygame.event.get():
+        #condition d'arret
         if event.type == QUIT:
             pygame.quit()
             sys.exit()
+        #si on relache le bouton
         if event.type == KEYUP:
+            #echap: pour sortir du jeux
             if event.key == K_ESCAPE:
                 userExit = True
+            #Shit+n: pour changer les vagues
             elif event.key == pygame.K_n and pygame.key.get_mods() & pygame.KMOD_SHIFT:
-                addNoise = not(addNoise)
-                print ("noise is",addNoise) # easter-egg
+                addNoise +=1
+                print ("noise is",addNoise%3==0) # easter-egg
+            #v: pour verbose (afficher les details)
             elif event.key == pygame.K_v:
                 verbose = not(verbose)
                 print ("verbose is",verbose)
+            #f: affiche les fps (toutes les 100 iteration)
             elif event.key == pygame.K_f:
                 verboseFps = not(verboseFps)
                 print ("verbose FPS is",verboseFps)
+            #fleche: les direction de la camera
             elif event.key == pygame.K_LEFT and pygame.key.get_mods() & pygame.KMOD_SHIFT and xViewOffset > 0:
                 xViewOffset  = (xViewOffset - 1 + getWorldWidth() ) % getWorldWidth()
                 if verbose:
@@ -625,20 +634,23 @@ while userExit == False:
                 yViewOffset = (yViewOffset - 1 + getWorldHeight() ) % getWorldHeight()
                 if verbose:
                     print("View at (",xViewOffset,",",yViewOffset,")")
+            #SHIFT+o: aggrandi le nombre de case mais pas de zoom et/ou dezoom
             elif event.key == pygame.K_o and not( pygame.key.get_mods() & pygame.KMOD_SHIFT ) :
                 if viewWidth > 1:
                     viewWidth = viewWidth - 1
                     viewHeight = viewHeight - 1
                 if verbose:
                     print ("View surface is (",viewWidth,",",viewHeight,")")
+            #o: retreci le nombre de case du monde!
             elif event.key == pygame.K_o and pygame.key.get_mods() & pygame.KMOD_SHIFT:
                 if viewWidth < worldWidth :
                     viewWidth = viewWidth + 1
                     viewHeight = viewHeight + 1
                 if verbose:
                     print ("View surface is (",viewWidth,",",viewHeight,")")
+    ##################FIN KEY COMMAND#########################################
 
-    pygame.display.flip()
+    pygame.display.flip() # redessine le monde a mettre a la fin de toute les actions, evite les rendu bizarre
     fpsClock.tick(maxFps) # recommended: 30 fps
 
     it += 1
