@@ -50,8 +50,14 @@ screenWidth = 930 #930
 screenHeight = 640 #640
 
 # world dimensions (ie. nb of cells in total)
-worldWidth = 32
-worldHeight = 32
+worldWidth = 32*1
+worldHeight = 32*1
+
+# concentration de map pour un multiple de 32
+# après avoir fait un echantillonage, on obtient une equation du type ax = y 
+# avec x la taille de la map, a le coef directeur et y la concentration
+CONCENTRATION = 1559/(32**2 * 2)*worldWidth*worldHeight
+pourcentageArbre = 0.2
 
 # set surface of displayed tiles (ie. nb of cells that are rendered) -- must be superior to worldWidth and worldHeight
 viewWidth = 32 #32
@@ -148,7 +154,7 @@ objectType = [
 agentType = [
     None, # default -- never drawn
     loadImage('assets/basic111x128/invader_ret.png'), # invader
-    loadImage('assets/craftpix/craftpix_fish7.png'), #fish
+    loadImage('assets/craftpix/Icons_04.png'), #fish
     loadImage('assets/other/ourson.png') #ourson haribo
 ]
 
@@ -292,7 +298,36 @@ class BasicAgent:
             self.y = randint(0,getWorldHeight()-1)
         setAgentAt(self.x,self.y,self.type)
         return
-    
+
+    """
+    def __init__(self,imageId,x=-1,y=-1, terre = False):
+        self.type = imageId
+        if (x==-1 and y==-1):
+            self.reset()
+        else :
+            self.reset2(terre)
+            
+
+    def reset(self):
+        self.x = randint(0,getWorldWidth()-1)
+        self.y = randint(0,getWorldWidth()-1)
+        while getTerrainAt(self.x,self.y) != 0 or getObjectAt(self.x,self.y) != 0 or getAgentAt(self.x,self.y) != 0:
+            self.x = randint(0,getWorldWidth()-1)
+            self.y = randint(0,getWorldHeight()-1)
+        setAgentAt(self.x,self.y,self.type)
+        return
+
+    def reset2(self, terre):
+        x = self.x
+        y = self.y
+        liste = shuffle([(x+1,y-1),(x+1,y),(x+1,y+1),(x,y-1),(x,y+1),(x-1,y-1),(x-1,y),(x-1,y+1)])
+        for t in liste:
+            xi, yi = t 
+            if terrainMap[xi][yi]==0 or ( terre == True  and terrainMap[xi][yi]==1) :
+                setAgentAt(xi, yi, self.type)
+                break
+        return
+    """
     def move(self):
         pass 
 
@@ -304,9 +339,39 @@ class BasicAgent:
 
     def getType(self):
         return self.type
+    
+    def reproduce(self, proliferation, id):
+        posX, posY = self.getPosition()
+        reproduction = False 
+        #voisinage demoore
+        if(self.type == id):
+            for i in agents:
+                if posX + 1 == i.x and posY - 1 == i.y and i.type == id:
+                    reproduction = True
+                elif posX + 1 == i.x and posY == i.y and i.type == id:
+                    reproduction = True
+                elif posX + 1 == i.x and posY + 1 == i.y and i.type == id:
+                    reproduction = True 
+                elif posX == i.x and posY - 1 == i.y and i.type == id:
+                    reproduction = True
+                elif posX == i.x and posY + 1 == i.y and i.type == id:
+                    reproduction = True 
+                elif posX - 1 == i.x and posY - 1 == i.y and i.type == id:
+                    reproduction = True
+                elif posX - 1 == i.x and posY == i.y and i.type == id:
+                    reproduction = True 
+                elif posX - 1 == i.x and posY + 1 == i.y and i.type == id:
+                    reproduction = True 
+            if random() < proliferation:
+                if id==2: #fish
+                    agents.append(Poisson(posX,posY))
+                elif id==3:#ours
+                    agents.append(Ours(posX,posY))
 
+    
 class Poisson(BasicAgent):
-    def __init__(self, imageId):
+    def __init__(self, x = -1, y = -1, imageId = 2):
+        #BasicAgent.__init__(self, imageId, x, y, False)
         BasicAgent.__init__(self, imageId)
 
     def move(self):
@@ -356,11 +421,14 @@ class Poisson(BasicAgent):
             else:
                 print ("agent of type ",str(self.type)," moved to (",self.x,",",self.y,")")
         return
+    
+    
 
 class Ours(BasicAgent):
-    def __init__(self, imageId):
-        BasicAgent.__init__(self, imageId)
+    def __init__(self, x=-1, y=-1 ,imageId = 3):
+        #BasicAgent.__init__(self, imageId, x, y, True)
         #move2(self, getWorldWidth() // 2, getWorldHeight() // 2)
+        BasicAgent.__init__(self, imageId)
         self.x = (getWorldWidth() // 2)
         self.y = (getWorldHeight() // 2)
     
@@ -371,11 +439,11 @@ class Ours(BasicAgent):
             xNew = ( self.x + [-1,+1][randint(0,1)] + getWorldWidth() ) % getWorldWidth()
         else:
             yNew = ( self.y + [-1,+1][randint(0,1)] + getWorldHeight() ) % getWorldHeight()
-        if getObjectAt(xNew,yNew) == 0: # dont move if collide with object (note that negative values means cell cannot be walked on)
-            setAgentAt(self.x,self.y,noAgentId)
-            self.x = xNew
-            self.y = yNew
-            setAgentAt(self.x,self.y,self.type)
+        #if getObjectAt(xNew,yNew) == 0: # dont move if collide with object (note that negative values means cell cannot be walked on)
+        setAgentAt(self.x,self.y,noAgentId)
+        self.x = xNew
+        self.y = yNew
+        setAgentAt(self.x,self.y,self.type)
         if verbose == True:
             print ("agent of type ",str(self.type),"located at (",self.x,",",self.y,")")
         return
@@ -574,6 +642,9 @@ def initWorld():
             setObjectAt( x+x_offset, y+y_offset, -1 ) # add a virtual object: not displayed, but used to forbid agent(s) to come here.
     setObjectAt( x_offset+3, y_offset+4, treeId )
 
+    
+    
+
     #ARCH
     """
     for c in [(20,2),(30,2),(30,12),(20,12)]:
@@ -597,8 +668,8 @@ def initWorld():
     for i in range(5):
         agents.append(Poisson(fishId))
         agents.append(Ours(bearId))
-    
-    nbTrees = 50
+    nbTrees =  math.ceil(CONCENTRATION*pourcentageArbre ) 
+    print("ABRE:",nbTrees)
     for i in range(nbTrees):
         x = randint(0,getWorldWidth()-1)
         y = randint(0,getWorldHeight()-1)
@@ -607,6 +678,7 @@ def initWorld():
             y = randint(0,getWorldHeight()-1)
         setObjectAt(x,y,treeId)
 
+    """
     nbBurningTrees = 15
     for i in range(nbBurningTrees):
         x = randint(0,getWorldWidth()-1)
@@ -615,7 +687,7 @@ def initWorld():
             x = randint(0,getWorldWidth()-1)
             y = randint(0,getWorldHeight()-1)
         setObjectAt(x, y,burningTreeId)
-    
+    """
 
 
 ##
@@ -688,6 +760,7 @@ def stepAgents(it = 0):
         shuffle(agents)
         for a in agents:   # shuffle agents in in-place (i.e. agents is modified)
             a.move()
+            #a.reproduce(1, fishId)
     return
 
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ###
@@ -717,6 +790,16 @@ while userExit == False:
 
     stepWorld(it)
     stepAgents(it)
+
+    """
+    nbLand = 0
+    for x in range( len( terrainMap[0] ) ):
+        for y in range( len( terrainMap ) ):
+            if terrainMap[x][y] == 1:
+                nbLand = nbLand + 1
+    print("#################################################")
+    print("Concentration :", nbLand/worldWidth*worldHeight)
+    """
 
 
     ####################Key COMMAND######################
