@@ -105,6 +105,7 @@ fpsClock = pygame.time.Clock()
 
 screen = pygame.display.set_mode((screenWidth, screenHeight), DOUBLEBUF)
 
+
 pygame.display.set_caption('Echo-System')
 
 ###
@@ -147,16 +148,18 @@ objectType = [
 agentType = [
     None, # default -- never drawn
     loadImage('assets/basic111x128/invader_ret.png'), # invader
-    loadImage('assets/craftpix/craftpix_fish7.png') #fish
+    loadImage('assets/craftpix/craftpix_fish7.png'), #fish
+    loadImage('assets/other/ourson.png') #ourson haribo
 ]
 
 noObjectId = noAgentId = 0
 waterId = 0
 grassId = 1
 treeId = 1
-burningTreeId =3
+burningTreeId = 3
 invaderId = 1
 fishId = 2
+bearId = 3
 blockId = 2
 
 ###
@@ -289,10 +292,78 @@ class BasicAgent:
             self.y = randint(0,getWorldHeight()-1)
         setAgentAt(self.x,self.y,self.type)
         return
+    
+    def move(self):
+        pass 
+
+    def move2(self):
+        pass
 
     def getPosition(self):
         return (self.x,self.y)
 
+    def getType(self):
+        return self.type
+
+class Poisson(BasicAgent):
+    def __init__(self, imageId):
+        BasicAgent.__init__(self, imageId)
+
+    def move(self):
+        xNew = self.x
+        yNew = self.y
+        attempt = 5
+        if random() < 0.5:
+            xNew = ( self.x + [-1,+1][randint(0,1)] + getWorldWidth() ) % getWorldWidth()
+            while getTerrainAt(xNew,self.y) == 1:
+                xNew = ( self.x + [-1,+1][randint(0,1)] + getWorldWidth() ) % getWorldWidth()
+                attempt = attempt - 1
+                if attempt > 0:
+                    return 
+            
+        else:
+            yNew = ( self.y + [-1,+1][randint(0,1)] + getWorldHeight() ) % getWorldHeight()
+            while (getTerrainAt(self.x,yNew) == 1):
+                yNew = ( self.y + [-1,+1][randint(0,1)] + getWorldHeight() ) % getWorldHeight()
+                attempt = attempt - 1
+                if attempt > 0:
+                    return
+        
+        if attempt == 0:
+            xNew = self.x
+            yNew = self.y
+            
+        if getObjectAt(xNew,yNew) == 0: # dont move if collide with object (note that negative values means cell cannot be walked on)
+            setAgentAt(self.x,self.y,noAgentId)
+            self.x = xNew
+            self.y = yNew
+            setAgentAt(self.x,self.y,self.type)
+        if verbose == True:
+            print ("agent of type ",str(self.type),"located at (",self.x,",",self.y,")")
+        return
+
+    def move2(self,xNew,yNew):
+        success = False
+        if getObjectAt( (self.x+xNew+worldWidth)%worldWidth , (self.y+yNew+worldHeight)%worldHeight ) == 0: # dont move if collide with object (note that negative values means cell cannot be walked on)
+            setAgentAt( self.x, self.y, noAgentId)
+            self.x = ( self.x + xNew + worldWidth ) % worldWidth
+            self.y = ( self.y + yNew + worldHeight ) % worldHeight
+            setAgentAt( self.x, self.y, self.type)
+            success = True
+        if verbose == True:
+            if success == False:
+                print ("agent of type ",str(self.type)," cannot move.")
+            else:
+                print ("agent of type ",str(self.type)," moved to (",self.x,",",self.y,")")
+        return
+
+class Ours(BasicAgent):
+    def __init__(self, imageId):
+        BasicAgent.__init__(self, imageId)
+        #move2(self, getWorldWidth() // 2, getWorldHeight() // 2)
+        self.x = (getWorldWidth() // 2)
+        self.y = (getWorldHeight() // 2)
+    
     def move(self):
         xNew = self.x
         yNew = self.y
@@ -324,9 +395,6 @@ class BasicAgent:
                 print ("agent of type ",str(self.type)," moved to (",self.x,",",self.y,")")
         return
 
-    def getType(self):
-        return self.type
-
 agents = []
 
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ###
@@ -346,7 +414,7 @@ def setCoord2(x_offset, y_offset, terrain, hauteur):# version accumulative
             if terrain[x][y]!=0:
                 setTerrainAt( x+x_offset, y+y_offset, terrain[x][y] )
                 setHeightAt2( x+x_offset, y+y_offset, hauteur[x][y] )
-                setObjectAt( x+x_offset, y+y_offset, -1 ) # add a virtual object: not displayed, but used to forbid agent(s) to come here.
+                setObjectAt( x+x_offset, y+y_offset, 0 ) # add a virtual object: not displayed, but used to forbid agent(s) to come here.
 
 
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ###
@@ -518,16 +586,18 @@ def initWorld():
         setObjectAt(20,3+i,blockId,objectMapLevels-1)
         setObjectAt(30,3+i,blockId,objectMapLevels-1)
     """
-
+    """
     xAgent = yAgent = 0
     while getTerrainAt(xAgent,yAgent) != 0:
         xAgent = randint(0,getWorldWidth()-1)
         yAgent = randint(0,getWorldHeight()-1)
     setAgentAt(xAgent,yAgent,invaderId)
+    """
 
     for i in range(5):
-        agents.append(BasicAgent(fishId))
-
+        agents.append(Poisson(fishId))
+        agents.append(Ours(bearId))
+    
     nbTrees = 50
     for i in range(nbTrees):
         x = randint(0,getWorldWidth()-1)
@@ -568,13 +638,13 @@ def stepWorld( it = 0 ):
             if addNoise % 3 == 1: # mode1
                 if terrainMap[yTile][xTile]==0:
                     # v1.
-                    heightNoise = math.sin(it/23+yTile) * math.sin(it/7+xTile) * heightMultiplier/10 + math.cos(it/17+yTile+xTile) * math.cos(it/31+yTile) * heightMultiplier
-                    heightNoise = math.sin(it/199) * heightNoise
+                    heightNoise = math.sin((it)/23+yTile) * math.sin((it)/7+xTile) * heightMultiplier/10 + math.cos((it)/17+yTile+xTile) * math.cos((it)/31+yTile) * heightMultiplier
+                    heightNoise = math.sin((it)/199) * heightNoise
             elif addNoise % 3 == 2:
                 if terrainMap[yTile][xTile]==0:
                     # v2.
-                    heightNoise = math.sin(it/13+yTile*19) * math.cos(it/17+xTile*41) * heightMultiplier
-                    heightNoise = math.sin(it/199) * heightNoise
+                    heightNoise = math.sin((it)/13+yTile*19) * math.cos((it)/17+xTile*41) * heightMultiplier
+                    heightNoise = math.sin((it)/199) * heightNoise
 
 
             height = getHeightAt( xTile , yTile ) * heightMultiplier + heightNoise
@@ -593,6 +663,7 @@ def stepWorld( it = 0 ):
             if getAgentAt( xTile, yTile ) != 0: # agent on terrain?
                 screen.blit( agentType[ getAgentAt( xTile, yTile ) ] , (xScreen, yScreen - heightMultiplier ))
 
+    """
     # move agent
     if it % (maxFps/10) == 0:
         xAgentNew = xAgent
@@ -608,7 +679,7 @@ def stepWorld( it = 0 ):
             setAgentAt(xAgent,yAgent,fishId)
         if verbose == True:
            print (it,": agent(",xAgent,",",yAgent,")")
-
+    """
     return
 
 def stepAgents(it = 0):
@@ -637,7 +708,6 @@ it = itStamp = 0
 userExit = False
 
 while userExit == False:
-
     if it != 0 and it % 100 == 0 and verboseFps:
         print ("[fps] ", ( it - itStamp ) / ( datetime.datetime.now().timestamp()-timeStamp ) )
         timeStamp = datetime.datetime.now().timestamp()
@@ -729,6 +799,7 @@ while userExit == False:
     fpsClock.tick(maxFps) # recommended: 30 fps
 
     it += 1
+    
 
 fps = it / ( datetime.datetime.now().timestamp()-timeStampStart )
 print ("[Quit] (", fps,"frames per second )")
