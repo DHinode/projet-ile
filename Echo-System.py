@@ -155,7 +155,8 @@ agentType = [
     None, # default -- never drawn
     loadImage('assets/basic111x128/invader_ret.png'), # invader
     loadImage('assets/craftpix/Icons_04.png'), #fish
-    loadImage('assets/other/ourson.png') #ourson haribo
+    loadImage('assets/other/ourson.png'), #ourson haribo
+    loadImage('assets/other/ours.png') #ours
 ]
 
 noObjectId = noAgentId = 0
@@ -283,6 +284,17 @@ def setAgentAt(x,y,type):
 ###
 ###
 
+agents1 = {
+    'fish' : [],
+    'bear' : [],
+    'fish_positions' : {},
+    'bear_positions' : {},
+    'fish_pheromones' : [x[:] for x in [[0] * worldWidth] * worldHeight],
+    'bear_pheromones' : [x[:] for x in [[0] * worldWidth] * worldHeight]
+}
+
+agents = []
+
 class BasicAgent:
 
     def __init__(self,imageId):
@@ -368,6 +380,21 @@ class BasicAgent:
                 elif id==3:#ours
                     agents.append(Ours(posX,posY))
 
+    def move2(self,xNew,yNew):
+        success = False
+        if getObjectAt( (self.x+xNew+worldWidth)%worldWidth , (self.y+yNew+worldHeight)%worldHeight ) == 0: # dont move if collide with object (note that negative values means cell cannot be walked on)
+            setAgentAt( self.x, self.y, noAgentId)
+            self.x = ( self.x + xNew + worldWidth ) % worldWidth
+            self.y = ( self.y + yNew + worldHeight ) % worldHeight
+            setAgentAt( self.x, self.y, self.type)
+            success = True
+        if verbose == True:
+            if success == False:
+                print ("agent of type ",str(self.type)," cannot move.")
+            else:
+                print ("agent of type ",str(self.type)," moved to (",self.x,",",self.y,")")
+        return
+
     
 class Poisson(BasicAgent):
     def __init__(self, x = -1, y = -1, imageId = 2):
@@ -408,13 +435,12 @@ class Poisson(BasicAgent):
         return
 
     def move2(self,xNew,yNew):
-        success = False
-        if getObjectAt( (self.x+xNew+worldWidth)%worldWidth , (self.y+yNew+worldHeight)%worldHeight ) == 0: # dont move if collide with object (note that negative values means cell cannot be walked on)
-            setAgentAt( self.x, self.y, noAgentId)
-            self.x = ( self.x + xNew + worldWidth ) % worldWidth
-            self.y = ( self.y + yNew + worldHeight ) % worldHeight
-            setAgentAt( self.x, self.y, self.type)
-            success = True
+        
+        setAgentAt( self.x, self.y, noAgentId)
+        self.x = ( self.x + xNew + worldWidth ) % worldWidth
+        self.y = ( self.y + yNew + worldHeight ) % worldHeight
+        setAgentAt( self.x, self.y, self.type)
+        
         if verbose == True:
             if success == False:
                 print ("agent of type ",str(self.type)," cannot move.")
@@ -426,27 +452,49 @@ class Poisson(BasicAgent):
 
 class Ours(BasicAgent):
     def __init__(self, x=-1, y=-1 ,imageId = 3):
+    #def __init__(self, imageId = 3):
         #BasicAgent.__init__(self, imageId, x, y, True)
-        #move2(self, getWorldWidth() // 2, getWorldHeight() // 2)
         BasicAgent.__init__(self, imageId)
-        self.x = (getWorldWidth() // 2)
-        self.y = (getWorldHeight() // 2)
+        #move2(getWorldWidth() // 2, getWorldHeight() // 2)
+        """
+        here's the problem with rendering 
+        if we forcefully set bear agent on these
+        positions they will pop around and 
+        won't be properly refreshed on the screen.
+        like maybe they are first set at elsewhere
+        and since we're forcelly setting them 
+        at the center of the map 
+        others loaded image will just freeze
+        """
+        self.x = x
+        self.y = y
     
     def move(self):
+        """
+        xNew = (self.x + [-1,+1][randint(0,1)] + getWorldWidth() ) % getWorldWidth()
+        yNew = (self.y + [-1,+1][randint(0,1)] + getWorldHeight() ) % getWorldHeight()
+        
+        setAgentAt(self.x, self.y, noAgentId)
+        self.x = xNew
+        self.y = yNew
+        setAgentAt(self.x, self.y, self.type)
+        return 
+        """
         xNew = self.x
         yNew = self.y
         if random() < 0.5:
             xNew = ( self.x + [-1,+1][randint(0,1)] + getWorldWidth() ) % getWorldWidth()
         else:
             yNew = ( self.y + [-1,+1][randint(0,1)] + getWorldHeight() ) % getWorldHeight()
-        #if getObjectAt(xNew,yNew) == 0: # dont move if collide with object (note that negative values means cell cannot be walked on)
-        setAgentAt(self.x,self.y,noAgentId)
-        self.x = xNew
-        self.y = yNew
-        setAgentAt(self.x,self.y,self.type)
+        if getObjectAt(xNew,yNew) == 0: # dont move if collide with object (note that negative values means cell cannot be walked on)
+            setAgentAt(self.x,self.y,noAgentId)
+            self.x = xNew
+            self.y = yNew
+            setAgentAt(self.x,self.y,self.type)
         if verbose == True:
             print ("agent of type ",str(self.type),"located at (",self.x,",",self.y,")")
         return
+    
 
     def move2(self,xNew,yNew):
         success = False
@@ -463,7 +511,7 @@ class Ours(BasicAgent):
                 print ("agent of type ",str(self.type)," moved to (",self.x,",",self.y,")")
         return
 
-agents = []
+
 
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ###
 ### ### ### ### ### ### ### AJOUTS ### ### ### ### ### ### ###
@@ -667,7 +715,9 @@ def initWorld():
 
     for i in range(5):
         agents.append(Poisson(fishId))
-        agents.append(Ours(bearId))
+        agents.append(Ours(getWorldWidth() // 2, getWorldHeight() // 2,bearId))
+        #agents.append(Ours(bearId))
+
     nbTrees =  math.ceil(CONCENTRATION*pourcentageArbre ) 
     print("ABRE:",nbTrees)
     for i in range(nbTrees):
@@ -678,7 +728,7 @@ def initWorld():
             y = randint(0,getWorldHeight()-1)
         setObjectAt(x,y,treeId)
 
-    """
+    
     nbBurningTrees = 15
     for i in range(nbBurningTrees):
         x = randint(0,getWorldWidth()-1)
@@ -687,7 +737,7 @@ def initWorld():
             x = randint(0,getWorldWidth()-1)
             y = randint(0,getWorldHeight()-1)
         setObjectAt(x, y,burningTreeId)
-    """
+    
 
 
 ##
@@ -696,7 +746,7 @@ def stepWorld( it = 0 ):
     global xAgent, yAgent, xViewOffset, yViewOffset
 
     pygame.draw.rect(screen, (0,0,0), (0, 0, screenWidth, screenHeight), 0) # overkill - can be optimized. (most sprites are already "naturally" overwritten)
-    #pygame.display.update()
+    
 
     for y in range(getViewHeight()):
         for x in range(getViewWidth()):
@@ -734,6 +784,8 @@ def stepWorld( it = 0 ):
 
             if getAgentAt( xTile, yTile ) != 0: # agent on terrain?
                 screen.blit( agentType[ getAgentAt( xTile, yTile ) ] , (xScreen, yScreen - heightMultiplier ))
+                
+                           
 
     """
     # move agent
@@ -761,6 +813,7 @@ def stepAgents(it = 0):
         for a in agents:   # shuffle agents in in-place (i.e. agents is modified)
             a.move()
             #a.reproduce(1, fishId)
+
     return
 
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ###
@@ -769,7 +822,7 @@ def stepAgents(it = 0):
 
 timestamp = datetime.datetime.now().timestamp()
 
-displayWelcomeMessage()
+#displayWelcomeMessage()
 
 initWorld()
 
@@ -790,6 +843,8 @@ while userExit == False:
 
     stepWorld(it)
     stepAgents(it)
+    
+    
 
     """
     nbLand = 0
@@ -877,8 +932,8 @@ while userExit == False:
                 if verbose:
                     print ("View surface is (",viewWidth,",",viewHeight,")")
     ##################FIN KEY COMMAND#########################################
-
     pygame.display.flip()
+    
     fpsClock.tick(maxFps) # recommended: 30 fps
 
     it += 1
