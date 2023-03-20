@@ -32,6 +32,7 @@ import datetime
 from random import *
 import math
 import time
+import copy
 #from Agent import *
 
 import pygame
@@ -39,7 +40,7 @@ from pygame.locals import *
 
 ###
 
-versionTag = "2023-03-06_19h30"
+versionTag = "2023-03-19_3h03"
 
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ###
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ###
@@ -399,9 +400,11 @@ class BasicAgent:
 
     
 class Poisson(BasicAgent):
+    fishEnergy = 5
     def __init__(self, x = -1, y = -1, imageId = 2):
         #BasicAgent.__init__(self, imageId, x, y, False)
         BasicAgent.__init__(self, imageId)
+        fishEnergy = Poisson.fishEnergy
 
     def move(self):
         xNew = self.x
@@ -471,8 +474,19 @@ class Poisson(BasicAgent):
             print ("agent of type ",str(self.type),"located at (",self.x,",",self.y,")")
         return
 
-    def reproduce():
-        pass
+    def reproduce(self):        
+        for key, value in agents['fish_positions'].items():
+            if key != self.id:
+                if (self.x, self.y) == value:
+                    if self.fishEnergy > 0:
+                        newFish = Poisson(fishId)
+                        agents['fish'].append(newFish)
+                        agents['fish_positions'].update({newFish.id : (newFish.x, newFish.y)})
+                        self.fishEnergy = self.fishEnergy // 5
+                        if verbose == True:
+                            print ("agent of type ",str(self.type),"reproduced at (",self.x,",",self.y,")")
+                        break
+
     
     
 
@@ -836,7 +850,6 @@ def stepAgents(it = 0):
         
         for a in agents['bear']:   # shuffle agents in in-place (i.e. agents is modified)
             a.move()
-            #a.reproduce(1, fishId)
         
         shuffle(agents['fish'])
         for a in agents['fish']:
@@ -844,6 +857,8 @@ def stepAgents(it = 0):
                 a.moveToMate()
             else:
                 a.move()
+            if random() < 0.3:
+                a.reproduce()
 
     return
 
