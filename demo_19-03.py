@@ -156,8 +156,8 @@ agentType = [
     None, # default -- never drawn
     loadImage('assets/basic111x128/invader_ret.png'), # invader
     loadImage('assets/craftpix/Icons_04.png'), #fish
-    loadImage('assets/other/ourson.png'), #ourson haribo
-    loadImage('assets/other/ours.png') #ours
+    loadImage('assets/other/ours.png'), #ours
+    loadImage('assets/other/ourson.png') #ourson haribo
 ]
 
 noObjectId = noAgentId = 0
@@ -196,10 +196,10 @@ yScreenOffset = 3*tileTotalHeight # border. Could be 0.
 
 # collection of agents 
 agents = {
-    'fish' : [],
-    'bear' : [],
-    'fish_positions' : {},
-    'bear_positions' : {},
+    'fish' : [], #Liste de tous les agents poisson
+    'bear' : [], #Liste de tous les agents ours
+    'fish_positions' : {}, #dico pos de tous agents fish
+    'bear_positions' : {},  #dico pos de tous agents ours
     'fish_pheromones' : [x[:] for x in [[0] * worldWidth] * worldHeight]
     #'bear_pheromones' : [x[:] for x in [[0] * worldWidth] * worldHeight]
 }

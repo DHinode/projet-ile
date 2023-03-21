@@ -321,8 +321,10 @@ class BasicAgent:
         return
 
     def reset(self):
+
         self.x = randint(0,getWorldWidth()-1)
         self.y = randint(0,getWorldWidth()-1)
+
         while getTerrainAt(self.x,self.y) != 0 or getObjectAt(self.x,self.y) != 0 or getAgentAt(self.x,self.y) != 0:
             self.x = randint(0,getWorldWidth()-1)
             self.y = randint(0,getWorldHeight()-1)
@@ -428,7 +430,7 @@ class Poisson(BasicAgent):
         
         
             
-        if getObjectAt(xNew,yNew) == 0: # dont move if collide with object (note that negative values means cell cannot be walked on)
+        if getObjectAt(xNew,yNew) == 0 and getAgentAt(xNew,yNew) != fishId: # dont move if collide with object (note that negative values means cell cannot be walked on)
             setAgentAt(self.x,self.y,noAgentId)
             self.x = xNew
             self.y = yNew
@@ -441,7 +443,7 @@ class Poisson(BasicAgent):
 
     def move2(self,xNew,yNew):
         success = False
-        if getObjectAt( (self.x+xNew+worldWidth)%worldWidth , (self.y+yNew+worldHeight)%worldHeight ) == 0: # dont move if collide with object (note that negative values means cell cannot be walked on)
+        if getObjectAt( (self.x+xNew+worldWidth)%worldWidth , (self.y+yNew+worldHeight)%worldHeight ) == 0 and getAgentAt(self.x,self.y) != 0: 
             setAgentAt( self.x, self.y, noAgentId)
             self.x = ( self.x + xNew + worldWidth ) % worldWidth
             self.y = ( self.y + yNew + worldHeight ) % worldHeight
@@ -460,32 +462,42 @@ class Poisson(BasicAgent):
         buffer = getMooreNeighborhood(self.x, self.y)
         max_pheromones = max(buffer.keys())
         xNew, yNew = buffer[max_pheromones]
+        disparait=True
+
+        if (xNew>getWorldWidth() or xNew<0 or yNew>getWorldHeight() or yNew<0) and random() < (0.3):#ajouter a la proba le nombre de phero dans la map diviser 1000
+            disparait=False
+
         xNew = (xNew + getWorldWidth()) % getWorldWidth()
         yNew = (yNew + getWorldHeight()) % getWorldHeight()
-
-        if getObjectAt(xNew,yNew) == 0 and getTerrainAt(xNew,yNew) != 1: # dont move if collide with object (note that negative values means cell cannot be walked on)
-            setAgentAt(self.x,self.y,noAgentId)
-            self.x = xNew
-            self.y = yNew
-            setAgentAt(self.x,self.y,self.type)
-            agents['fish_positions'].update({self.id : (self.x, self.y)})
-            setFishPheromonesAt(self.x, self.y, 1)
-        if verbose == True:
-            print ("agent of type ",str(self.type),"located at (",self.x,",",self.y,")")
+        if not disparait:
+            if getObjectAt(xNew,yNew) == 0 and getTerrainAt(xNew,yNew) != 1 and getAgentAt(xNew,yNew) != fishId: # bouge si pas d'objet, ni de terre, ni d'autres agents
+                setAgentAt(self.x,self.y,noAgentId)
+                self.x = xNew
+                self.y = yNew
+                setAgentAt(self.x,self.y,self.type)
+                agents['fish_positions'].update({self.id : (self.x, self.y)})
+                setFishPheromonesAt(self.x, self.y, 1)
+            
+            if verbose == True:
+                print ("agent of type ",str(self.type),"located at (",self.x,",",self.y,")")
+        else :
+            pass #faire fonction de disparition 
         return
 
-    def reproduce(self):        
+    def reproduce(self):  
         for key, value in agents['fish_positions'].items():
-            if key != self.id:
-                if (self.x, self.y) == value:
-                    if self.fishEnergy > 0:
-                        newFish = Poisson(fishId)
-                        agents['fish'].append(newFish)
-                        agents['fish_positions'].update({newFish.id : (newFish.x, newFish.y)})
-                        self.fishEnergy = self.fishEnergy // 5
-                        if verbose == True:
-                            print ("agent of type ",str(self.type),"reproduced at (",self.x,",",self.y,")")
-                        break
+            for p in [-1, 0, 1]:
+                for q in [-1, 0, 1]:
+                    if key != self.id:
+                        if (self.x + p, self.y + q) == value:
+                            if self.fishEnergy > 0:
+                                newFish = Poisson(fishId)
+                                agents['fish'].append(newFish)
+                                agents['fish_positions'].update({newFish.id : (newFish.x, newFish.y)})
+                                self.fishEnergy = self.fishEnergy // 5
+                                if verbose == True:
+                                    print ("agent of type ",str(self.type),"reproduced at (",self.x,",",self.y,")")
+                                return
 
     
     
@@ -506,8 +518,8 @@ class Ours(BasicAgent):
         at the center of the map 
         other loaded image will just freeze
         """
-        self.x = x
-        self.y = y
+        #self.x = x
+        #self.y = y
     
     def move(self):
         xNew = self.x
@@ -857,7 +869,7 @@ def stepAgents(it = 0):
                 a.moveToMate()
             else:
                 a.move()
-            if random() < 0.3:
+            if random() < 0.01:
                 a.reproduce()
 
     return
@@ -868,7 +880,7 @@ def stepAgents(it = 0):
 
 timestamp = datetime.datetime.now().timestamp()
 
-#displayWelcomeMessage()
+displayWelcomeMessage()
 
 initWorld()
 
