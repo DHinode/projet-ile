@@ -188,6 +188,8 @@ agentsInformation = {
 }
 
 
+honeyPos = []
+
 
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ###
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ###
@@ -287,6 +289,19 @@ def getMooreNeighborhood(x, y):
                 neighborhood.update({getFishPheromones(i, j) : (x + i, y + j)})
     return neighborhood
 
+def getInstanceAt(x, y):
+    for i in agentsInformation['agents']:
+        if i.x == x and i.y == y:
+            return i
+    
+    return None
+
+def squarre(a):
+    return a*a
+
+def getDistance(x1, y1, x2, y2):
+    return sqrt(squarre(y2-y1) + squarre(x2-x1))
+
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ###
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ###
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ###
@@ -322,7 +337,7 @@ class BasicAgent:
 
     def move2(self,xNew,yNew):
         success = False
-        if getObjectAt( (self.x+xNew+worldWidth)%worldWidth , (self.y+yNew+worldHeight)%worldHeight ) == 0 and getAgentAt(self.x,self.y) != 0: 
+        if getObjectAt( (self.x+xNew+worldWidth)%worldWidth , (self.y+yNew+worldHeight)%worldHeight ) == 0: 
             setAgentAt( self.x, self.y, noAgentId)
             self.x = ( self.x + xNew + worldWidth ) % worldWidth
             self.y = ( self.y + yNew + worldHeight ) % worldHeight
@@ -354,6 +369,11 @@ class BasicAgent:
                                 return (self.x + p, self.y + q)
         return (None, None)
     
+    def killAgent(self):
+        setAgentAt(self.x,self.y,noAgentId)
+        agentsInformation['agents'].remove(self)
+        del self
+    
 class Poisson(BasicAgent):
     fishEnergy = 5
     maxFish = 15
@@ -381,7 +401,7 @@ class Poisson(BasicAgent):
                 if attempt > 0:
                     return
         
-        if getObjectAt(xNew,yNew) == 0 and getAgentAt(xNew,yNew) != fishId: # dont move if collide with object (note that negative values means cell cannot be walked on)
+        if getObjectAt(xNew,yNew) == 0 and getAgentAt(xNew,yNew) != fishId: #don't collide with object and an instance of same kind
             setAgentAt(self.x,self.y,noAgentId)
             self.x = xNew
             self.y = yNew
@@ -399,12 +419,12 @@ class Poisson(BasicAgent):
         xNew, yNew = buffer[max_pheromones]
         disparait=True
 
-        if (xNew>getWorldWidth() or xNew<0 or yNew>getWorldHeight() or yNew<0) and random() < (0.3):#ajouter a la proba le nombre de phero dans la map diviser 1000
+        if (xNew>getWorldWidth() or xNew<0 or yNew>getWorldHeight() or yNew<0) and random() < (0.5):#ajouter a la proba le nombre de phero dans la map diviser 1000
             disparait=False
 
         xNew = (xNew + getWorldWidth()) % getWorldWidth()
         yNew = (yNew + getWorldHeight()) % getWorldHeight()
-        if not disparait:
+        if disparait == False:
             if getObjectAt(xNew,yNew) == 0 and getTerrainAt(xNew,yNew) != 1 and getAgentAt(xNew,yNew) != fishId: # bouge si pas d'objet, ni de terre, ni d'autres agents
                 setAgentAt(self.x,self.y,noAgentId)
                 self.x = xNew
@@ -415,7 +435,8 @@ class Poisson(BasicAgent):
             if verbose == True:
                 print ("agent of type ",str(self.type),"located at (",self.x,",",self.y,")")
         else :
-            pass #faire fonction de disparition 
+            pass
+            #self.killAgent()
         return
 
     def reproduce(self):  
@@ -433,50 +454,49 @@ class Poisson(BasicAgent):
 
 class Ours(BasicAgent):
     maxBear = 15
+    bearEnergy = 15
     def __init__(self, imageId = 3, x = None, y = None):
-        BasicAgent.__init__(self, imageId, x, y)
+        BasicAgent.__init__(self, imageId, x, y, Ours.bearEnergy)
         self.move2(getWorldWidth() // 2, getWorldHeight() // 2)
     
     def move(self):
+        self.eatFish()
+
         xNew = self.x
         yNew = self.y
         if random() < 0.5:
             xNew = ( self.x + [-1,+1][randint(0,1)] + getWorldWidth() ) % getWorldWidth()
         else:
             yNew = ( self.y + [-1,+1][randint(0,1)] + getWorldHeight() ) % getWorldHeight()
-        if getObjectAt(xNew,yNew) == 0: #can move anywhere
-            setAgentAt(self.x,self.y,noAgentId)
-            self.x = xNew
-            self.y = yNew
-            setAgentAt(self.x,self.y,self.type)
+        #can move anywhere
+        setAgentAt(self.x,self.y,noAgentId)
+        self.x = xNew
+        self.y = yNew
+        setAgentAt(self.x,self.y,self.type)
         if verbose == True:
             print ("agent of type ",str(self.type),"located at (",self.x,",",self.y,")")
-        return
-    
-
-    def move2(self,xNew,yNew):
-        success = False
-        if getObjectAt( (self.x+xNew+worldWidth)%worldWidth , (self.y+yNew+worldHeight)%worldHeight ) == 0: # dont move if collide with object (note that negative values means cell cannot be walked on)
-            setAgentAt( self.x, self.y, noAgentId)
-            self.x = ( self.x + xNew + worldWidth ) % worldWidth
-            self.y = ( self.y + yNew + worldHeight ) % worldHeight
-            setAgentAt( self.x, self.y, self.type)
-            success = True
-        if verbose == True:
-            if success == False:
-                print ("agent of type ",str(self.type)," cannot move.")
-            else:
-                print ("agent of type ",str(self.type)," moved to (",self.x,",",self.y,")")
         return
     
     def reproduce(self):  
         xNew, yNew = BasicAgent.reproduce(self)
         if xNew is not None and yNew is not None:
-            newBear = Ours(bearId, xNew, yNew)
-            agentsInformation['agents'].append(newBear)
-            if verbose == True:
-                print ("agent of type ",str(self.type),"reproduced at (",self.x,",",self.y,")")
+            if(getTerrainAt(xNew, yNew) == 1):
+                newBear = Ours(bearId, xNew, yNew)
+                agentsInformation['agents'].append(newBear)
+                if verbose == True:
+                    print ("agent of type ",str(self.type),"reproduced at (",self.x,",",self.y,")")
         return
+    
+    def eatFish(self):
+        for p in [-1, 0, 1]:
+            for q in [-1, 0, 1]:
+                if getAgentAt((self.x + p + getWorldWidth())%getWorldWidth(), (self.y + q + getWorldHeight())%getWorldHeight()) == fishId:
+                    prey = getInstanceAt((self.x + p + getWorldWidth())%getWorldWidth(), (self.y + q + getWorldHeight())%getWorldHeight())
+                    if prey is not None:
+                        prey.killAgent()
+                        self.energy += 1
+    
+    
 
 
 
@@ -671,7 +691,7 @@ def initWorld():
             y = randint(0,getWorldHeight()-1)
         setObjectAt(x,y,treeId)
 
-    
+    """
     nbBurningTrees = 15
     for i in range(nbBurningTrees):
         x = randint(0,getWorldWidth()-1)
@@ -680,6 +700,7 @@ def initWorld():
             x = randint(0,getWorldWidth()-1)
             y = randint(0,getWorldHeight()-1)
         setObjectAt(x, y,burningTreeId)
+    """
 
     nbHoney = math.ceil(CONCENTRATION*pourcentageMiel)
     for i in range(nbHoney):
@@ -689,6 +710,7 @@ def initWorld():
             x = randint(0,getWorldWidth()-1)
             y = randint(0,getWorldHeight()-1)
         setObjectAt(x,y,honeyId)
+        honeyPos.append((x, y))
     
 
 
@@ -750,7 +772,7 @@ def stepAgents(it = 0):
                 a.moveToMate()
             else:
                 a.move()
-            if random() < 0.01:
+            if random() < 0.15:
                 a.reproduce()
 
     return
