@@ -11,6 +11,7 @@
 # Credits for third party resources used in this project:
 # - Assets: https://www.kenney.nl/ (great assets by Kenney Vleugels with *public domain license*)
 #           https://craftpix.net/file-licenses/ 
+#           <a href="https://fr.freepik.com/vecteurs-libre/ruche-abeille-style-dessin-anime-conception-illustration-brindille_36611128.htm#query=miel&position=13&from_view=search&track=sph">Image de logturnal</a> sur Freepik
 # - https://www.uihere.com/free-cliparts/space-invaders-extreme-2-video-game-arcade-game-8-bit-space-invaders-3996521
 #
 # Random bookmarks:
