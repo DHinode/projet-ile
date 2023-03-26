@@ -223,6 +223,7 @@ def displayWelcomeMessage():
     print ("\to           : decrease view surface")
     print ("\tO           : increase view surface")
     print ("\tESC         : quit")
+    print ("\tN           : change wave mode")
     print ("")
 
     return
@@ -376,21 +377,33 @@ class BasicAgent:
                                 return (self.x + p, self.y + q)
         return (None, None)
     
-    def killAgent(self):
-        setAgentAt(self.x,self.y,noAgentId)
-        agentsInformation['agents'].remove(self)
-        del self
+    def killAgent(self, min):
+        if getSameKind(self.type) > min :
+            setAgentAt(self.x,self.y,noAgentId)
+            agentsInformation['agents'].remove(self)
+            del self
+        return 
 
     def loseEnergy(self):
         self.energy -= CONCENTRATION*getSameKind(self.type)
     
+    def setCheatCodeEnergy(self, min, energyBoost):
+        if getSameKind(self.type) == min:
+            for i in agentsInformation['agents']:
+                if i.type == self.type:
+                    i.energy += energyBoost 
+        return 
+    
 class Poisson(BasicAgent):
     fishEnergy = 5
     maxFish = 15
+    minFish = 2
     def __init__(self, imageId = 2, x = None, y = None):
         BasicAgent.__init__(self, imageId, x, y, Poisson.fishEnergy)
 
     def move(self):
+        self.setCheatCodeEnergy(Poisson.minFish, Poisson.fishEnergy)
+
         xNew = self.x
         yNew = self.y
         attempt = 5
@@ -446,12 +459,12 @@ class Poisson(BasicAgent):
                 print ("agent of type ",str(self.type),"located at (",self.x,",",self.y,")")
         else :
             pass
-            #self.killAgent()
+            #self.killAgent(Poissons.minFish)
         return
 
     def reproduce(self):  
         xNew, yNew = BasicAgent.reproduce(self)
-        if xNew is not None and yNew is not None:
+        if xNew is not None and yNew is not None and Poisson.maxFish < self.getSameKind(self.type):
             newFish = Poisson(fishId, xNew, yNew)
             agentsInformation['agents'].append(newFish)
             self.fishEnergy = self.fishEnergy // 5
@@ -461,6 +474,7 @@ class Poisson(BasicAgent):
 
 class Ours(BasicAgent):
     maxBear = 15
+    minBear = 2
     bearEnergy = 15
     def __init__(self, imageId = 3, x = None, y = None):
         BasicAgent.__init__(self, imageId, x, y, Ours.bearEnergy)
@@ -488,7 +502,7 @@ class Ours(BasicAgent):
     
     def reproduce(self):  
         xNew, yNew = BasicAgent.reproduce(self)
-        if xNew is not None and yNew is not None:
+        if xNew is not None and yNew is not None and Ours.maxBear < self.getSameKind(self.type):
             if(getTerrainAt(xNew, yNew) == 1):
                 newBear = Ours(bearId, xNew, yNew)
                 agentsInformation['agents'].append(newBear)
@@ -502,7 +516,7 @@ class Ours(BasicAgent):
                 if getAgentAt((self.x + p + getWorldWidth())%getWorldWidth(), (self.y + q + getWorldHeight())%getWorldHeight()) == fishId:
                     prey = getInstanceAt((self.x + p + getWorldWidth())%getWorldWidth(), (self.y + q + getWorldHeight())%getWorldHeight())
                     if prey is not None:
-                        prey.killAgent()
+                        prey.killAgent(Poisson.minFish)
                         self.energy += 1
     
     def eatHoney(self):
@@ -789,8 +803,8 @@ def stepAgents(it = 0):
                 a.moveToMate()
             else:
                 a.move()
-            if random() < 0.15:
-                a.reproduce()
+            
+            a.reproduce()
 
     return
 
