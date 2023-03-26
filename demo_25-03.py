@@ -302,6 +302,13 @@ def squarre(a):
 def getDistance(x1, y1, x2, y2):
     return sqrt(squarre(y2-y1) + squarre(x2-x1))
 
+def getSameKind(kind):
+    population = 0
+    for i in agentsInformation['agents']:
+        if i.type == kind:
+            population += 1
+    return population
+
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ###
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ###
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ###
@@ -373,12 +380,14 @@ class BasicAgent:
         setAgentAt(self.x,self.y,noAgentId)
         agentsInformation['agents'].remove(self)
         del self
+
+    def loseEnergy(self):
+        self.energy -= CONCENTRATION*getSameKind(self.type)
     
 class Poisson(BasicAgent):
     fishEnergy = 5
     maxFish = 15
     def __init__(self, imageId = 2, x = None, y = None):
-        #BasicAgent.__init__(self, imageId, x, y, False)
         BasicAgent.__init__(self, imageId, x, y, Poisson.fishEnergy)
 
     def move(self):
@@ -407,6 +416,7 @@ class Poisson(BasicAgent):
             self.y = yNew
             setAgentAt(self.x,self.y,self.type)
             setFishPheromonesAt(self.x, self.y, 1)
+            self.loseEnergy()
         if verbose == True:
             print ("agent of type ",str(self.type),"located at (",self.x,",",self.y,")")
         return
@@ -431,7 +441,7 @@ class Poisson(BasicAgent):
                 self.y = yNew
                 setAgentAt(self.x,self.y,self.type)
                 setFishPheromonesAt(self.x, self.y, 1)
-            
+                self.loseEnergy()
             if verbose == True:
                 print ("agent of type ",str(self.type),"located at (",self.x,",",self.y,")")
         else :
@@ -449,9 +459,6 @@ class Poisson(BasicAgent):
                 print ("agent of type ",str(self.type),"reproduced at (",self.x,",",self.y,")")
         return
 
-    
-    
-
 class Ours(BasicAgent):
     maxBear = 15
     bearEnergy = 15
@@ -462,8 +469,7 @@ class Ours(BasicAgent):
     def move(self):
         self.eatFish()
         self.eatHoney()
-        
-
+    
         xNew = self.x
         yNew = self.y
         if random() < 0.5:
@@ -475,6 +481,7 @@ class Ours(BasicAgent):
         self.x = xNew
         self.y = yNew
         setAgentAt(self.x,self.y,self.type)
+        self.loseEnergy()
         if verbose == True:
             print ("agent of type ",str(self.type),"located at (",self.x,",",self.y,")")
         return
