@@ -461,6 +461,8 @@ class Ours(BasicAgent):
     
     def move(self):
         self.eatFish()
+        self.eatHoney()
+        
 
         xNew = self.x
         yNew = self.y
@@ -496,7 +498,15 @@ class Ours(BasicAgent):
                         prey.killAgent()
                         self.energy += 1
     
+    def eatHoney(self):
+        for p in [-1, 0, 1]:
+            for q in [-1, 0, 1]:
+                if getObjectAt((self.x + p + getWorldWidth())%getWorldWidth(), (self.y + q + getWorldHeight())%getWorldHeight()) == honeyId:
+                        self.energy += math.ceil(CONCENTRATION*pourcentageMiel)
     
+    def getEnergy(self):
+        print("Energie : ", self.energy)
+        return
 
 
 
