@@ -57,7 +57,7 @@ worldHeight = 32*1
 
 # concentration de map pour un multiple de 32
 # après avoir fait un echantillonage, on obtient une equation du type ax = y 
-# avec x la taille de la map, a le coef directeur et y la concentration
+# avec x la taille de la map, a le coef directeur et y la concentration terre/map
 CONCENTRATION = 1559/(32**2 * 2)*worldWidth*worldHeight
 pourcentageArbre = 0.2
 pourcentageMiel = pourcentageArbre * 0.015
@@ -133,7 +133,7 @@ objectType = [
     None, # default -- never drawn
     loadImage('assets/basic111x128/tree_small_NW_ret.png'), # normal tree
     loadImage('assets/basic111x128/blockHuge_N_ret.png'), # construction block
-    loadImage('assets/basic111x128/tree_small_NW_ret_red.png'), # burning tree
+    loadImage('assets/other/fire.png'), # burning tree
     loadImage('assets/other/honey.png') #honey
 ]
 
@@ -189,6 +189,7 @@ agentsInformation = {
 
 
 honeyPos = []
+treeList = []
 
 
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ###
@@ -297,11 +298,10 @@ def getInstanceAt(x, y):
     
     return None
 
-def squarre(a):
-    return a*a
+
 
 def getDistance(x1, y1, x2, y2):
-    return sqrt(squarre(y2-y1) + squarre(x2-x1))
+    return sqrt((y2-y1)**2 + (x2-x1)**2)
 
 def getSameKind(kind):
     population = 0
@@ -377,11 +377,10 @@ class BasicAgent:
                                 return (self.x + p, self.y + q)
         return (None, None)
     
-    def killAgent(self, min):
-        if getSameKind(self.type) > min :
-            setAgentAt(self.x,self.y,noAgentId)
-            agentsInformation['agents'].remove(self)
-            del self
+    def killAgent(self):
+        setAgentAt(self.x,self.y,noAgentId)
+        agentsInformation['agents'].remove(self)
+        del self
         return 
 
     def loseEnergy(self):
@@ -476,7 +475,7 @@ class Poisson(BasicAgent):
                 print ("agent of type ",str(self.type),"located at (",self.x,",",self.y,")")
         else :
             pass
-            #self.killAgent(Poissons.minFish)
+            #self.killAgent()
         return
     """
 
@@ -499,7 +498,7 @@ class Ours(BasicAgent):
         self.move2(getWorldWidth() // 2, getWorldHeight() // 2)
     
     def move(self):
-        #self.eatFish()
+        self.eatFish()
         #self.eatHoney()
     
         xNew = self.x
@@ -534,7 +533,7 @@ class Ours(BasicAgent):
                 if getAgentAt((self.x + p + getWorldWidth())%getWorldWidth(), (self.y + q + getWorldHeight())%getWorldHeight()) == fishId:
                     prey = getInstanceAt((self.x + p + getWorldWidth())%getWorldWidth(), (self.y + q + getWorldHeight())%getWorldHeight())
                     if prey is not None:
-                        prey.killAgent(Poisson.minFish)
+                        prey.killAgent()
                         self.energy += 1
     
     def eatHoney(self):
@@ -767,6 +766,7 @@ def initWorld():
             x = randint(0,getWorldWidth()-1)
             y = randint(0,getWorldHeight()-1)
         setObjectAt(x,y,treeId)
+        treeList.append((x, y))
 
     """
     nbBurningTrees = 15
@@ -789,7 +789,7 @@ def initWorld():
         setObjectAt(x,y,honeyId)
         honeyPos.append((x, y))
     
-
+    
 
 ##
 
@@ -868,11 +868,15 @@ def noMoreObject(obj, level = 1):
     return boolean
 
 def startFire():
+    """
     x = randint(0,getWorldWidth()-1)
     y = randint(0,getWorldHeight()-1)
-    while getTerrainAt(x,y) != 1 and getObjectAt(x,y, 1) != treeId:
+    while getTerrainAt(x,y) != grassId and getObjectAt(x,y,1) != treeId:
         x = randint(0,getWorldWidth()-1)
         y = randint(0,getWorldHeight()-1)
+    """
+
+    x,y=treeList[randint(0,len(treeList))-1]
     setObjectAt(x,y,noObjectId)
     setObjectAt(x,y,burningTreeId)
     return x, y 
@@ -945,7 +949,7 @@ it = itStamp = 0
 
 userExit = False
 
-setFire()
+x, y = startFire()
 
 while userExit == False:
     if it != 0 and it % 100 == 0 and verboseFps:
@@ -959,6 +963,7 @@ while userExit == False:
     stepAgents(it)
     #if getSameKind(fishId) == 0:
     #setFire()
+
     
 
     #print(agents['bear_positions'])
