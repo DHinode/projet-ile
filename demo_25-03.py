@@ -122,7 +122,7 @@ def loadImage(filename):
 
 tileType = [
     loadImage('assets/basic111x128/platformerTile_05.png'), #water
-    loadImage('assets/basic111x128/platformerTile_48_ret.png'), # grass
+    loadImage('assets/basic111x128/voxelTile_55.png'), # grass
     loadImage('assets/basic111x128/platformerTile_33.png'), # brick
     loadImage('assets/basic111x128/abstractTile_12.png'), # blue grass (?)
     loadImage('assets/basic111x128/abstractTile_09.png'), # grey brock
@@ -345,7 +345,7 @@ class BasicAgent:
 
     def move2(self,xNew,yNew):
         success = False
-        if getObjectAt( (self.x+xNew+worldWidth)%worldWidth , (self.y+yNew+worldHeight)%worldHeight ) == 0: 
+        if getObjectAt( (self.x+xNew+worldWidth)%worldWidth , (self.y+yNew+worldHeight)%worldHeight ) == 0 and getAgentAt(self.x,self.y) != 0: 
             setAgentAt( self.x, self.y, noAgentId)
             self.x = ( self.x + xNew + worldWidth ) % worldWidth
             self.y = ( self.y + yNew + worldHeight ) % worldHeight
@@ -392,18 +392,17 @@ class BasicAgent:
             for i in agentsInformation['agents']:
                 if i.type == self.type:
                     i.energy += energyBoost 
+            #agentsInformation['fish_pheromones'] = [x[:] for x in [[0] * worldWidth] * worldHeight]
         return 
     
 class Poisson(BasicAgent):
-    fishEnergy = 5
+    fishEnergy = 30
     maxFish = 15
-    minFish = 2
+    minFish = 0
     def __init__(self, imageId = 2, x = None, y = None):
         BasicAgent.__init__(self, imageId, x, y, Poisson.fishEnergy)
 
     def move(self):
-        self.setCheatCodeEnergy(Poisson.minFish, Poisson.fishEnergy)
-
         xNew = self.x
         yNew = self.y
         attempt = 5
@@ -434,8 +433,26 @@ class Poisson(BasicAgent):
             print ("agent of type ",str(self.type),"located at (",self.x,",",self.y,")")
         return
 
-    
-    
+    def moveToMate(self):
+        buffer = getMooreNeighborhood(self.x, self.y)
+        max_pheromones = max(buffer.keys())
+        xNew, yNew = buffer[max_pheromones]
+        xNew = (xNew + getWorldWidth()) % getWorldWidth()
+        yNew = (yNew + getWorldHeight()) % getWorldHeight()
+
+        if getObjectAt(xNew,yNew) == 0 and getTerrainAt(xNew,yNew) != 1: # dont move if collide with object or is on land
+            setAgentAt(self.x,self.y,noAgentId)
+            self.x = xNew
+            self.y = yNew
+            setAgentAt(self.x,self.y,self.type)
+            setFishPheromonesAt(self.x, self.y, 1)
+            self.setCheatCodeEnergy(Poisson.minFish,Poisson.fishEnergy)
+        if verbose == True:
+            print ("agent of type ",str(self.type),"located at (",self.x,",",self.y,")")
+        return
+
+
+    """
     def moveToMate(self):
         buffer = getMooreNeighborhood(self.x, self.y)
         max_pheromones = max(buffer.keys())
@@ -447,7 +464,7 @@ class Poisson(BasicAgent):
 
         xNew = (xNew + getWorldWidth()) % getWorldWidth()
         yNew = (yNew + getWorldHeight()) % getWorldHeight()
-        if disparait == False:
+        if not disparait :
             if getObjectAt(xNew,yNew) == 0 and getTerrainAt(xNew,yNew) != 1 and getAgentAt(xNew,yNew) != fishId: # bouge si pas d'objet, ni de terre, ni d'autres agents
                 setAgentAt(self.x,self.y,noAgentId)
                 self.x = xNew
@@ -461,28 +478,29 @@ class Poisson(BasicAgent):
             pass
             #self.killAgent(Poissons.minFish)
         return
+    """
 
     def reproduce(self):  
         xNew, yNew = BasicAgent.reproduce(self)
-        if xNew is not None and yNew is not None and Poisson.maxFish < self.getSameKind(self.type):
-            newFish = Poisson(fishId, xNew, yNew)
+        if xNew is not None and yNew is not None and Poisson.maxFish > getSameKind(self.type):
+            newFish = Poisson(fishId)
             agentsInformation['agents'].append(newFish)
-            self.fishEnergy = self.fishEnergy // 5
+            self.energy = self.energy // 5
             if verbose == True:
                 print ("agent of type ",str(self.type),"reproduced at (",self.x,",",self.y,")")
         return
 
 class Ours(BasicAgent):
     maxBear = 15
-    minBear = 2
+    minBear = 4
     bearEnergy = 15
     def __init__(self, imageId = 3, x = None, y = None):
         BasicAgent.__init__(self, imageId, x, y, Ours.bearEnergy)
         self.move2(getWorldWidth() // 2, getWorldHeight() // 2)
     
     def move(self):
-        self.eatFish()
-        self.eatHoney()
+        #self.eatFish()
+        #self.eatHoney()
     
         xNew = self.x
         yNew = self.y
@@ -502,7 +520,7 @@ class Ours(BasicAgent):
     
     def reproduce(self):  
         xNew, yNew = BasicAgent.reproduce(self)
-        if xNew is not None and yNew is not None and Ours.maxBear < self.getSameKind(self.type):
+        if xNew is not None and yNew is not None and Ours.maxBear > getSameKind(self.type):
             if(getTerrainAt(xNew, yNew) == 1):
                 newBear = Ours(bearId, xNew, yNew)
                 agentsInformation['agents'].append(newBear)
@@ -528,6 +546,34 @@ class Ours(BasicAgent):
     def getEnergy(self):
         print("Energie : ", self.energy)
         return
+    
+    def nearestFood(self):
+        honeyX, honeyY = honeyPos[0]
+        dist1 = getDistance(honeyX, honeyY, self.x, self.y)
+        for i in honeyPos:
+            posX, posY = i 
+            dist2 = getDistance(posX, posY, self.x, self.y)
+            if dist2 < dist1:
+                honeyX, honeyY = posX, posY 
+        
+        fishX, fishY = 0, 0
+        dist1 = getDistance(fishX, fishY, self.x, self.y)
+        for i in agentsInformation['agents']:
+            if i.type == fishId:
+                dist2 = getDistance(i.x, i.y, self.x, self.y)
+                if dist2 < dist1:
+                    fishX, fishY = i.x, i.y 
+        
+        return min((honeyX, honeyY), (fishX, fishY))
+    
+    def moveToNearestFood(self):
+        pass
+        
+
+        
+
+            
+
 
 
 
@@ -799,14 +845,88 @@ def stepAgents(it = 0):
         shuffle(agentsInformation['agents']) # shuffle agents in in-place (i.e. agents is modified)
         
         for a in agentsInformation['agents']:   
-            if random() > 0.5 and a.type == fishId:
+            if a.type == fishId and random() < 0.5:
                 a.moveToMate()
             else:
                 a.move()
-            
             a.reproduce()
-
     return
+
+### ### ### ### ### ### ### #### ### ### ### ### ### ### ### ###
+### ### ### ### ### ### ### FIRE ### ### ### ### ### ### ### ###
+### ### ### ### ### ### ### #### ### ### ### ### ### ### ### ###
+
+#firstFire = False 
+#xFire, yFire = None, None
+
+def noMoreObject(obj, level = 1):
+    boolean = True 
+    for i in range(getWorldWidth()):
+        for j in range(getWorldHeight()):
+            if getObjectAt(i, j, level) == obj:
+                boolean = False
+    return boolean
+
+def startFire():
+    x = randint(0,getWorldWidth()-1)
+    y = randint(0,getWorldHeight()-1)
+    while getTerrainAt(x,y) != 1 and getObjectAt(x,y, 1) != treeId:
+        x = randint(0,getWorldWidth()-1)
+        y = randint(0,getWorldHeight()-1)
+    setObjectAt(x,y,noObjectId)
+    setObjectAt(x,y,burningTreeId)
+    return x, y 
+
+def spreadFire(x, y):
+    treeNeighbors = []
+    for i in [-1, 0, 1]:
+        for j in [-1, 0, 1]:
+            if i == 0 and j == 0:
+                continue
+            if getObjectAt(x+i, y+j, 1) == treeId :
+                setObjectAt(x+i, y+j, burningTreeId)
+                treeNeighbors.append((x+i, y+j))
+    return treeNeighbors
+
+def neighborsFire(x, y, rayon = 1):
+    treeNeighbors = []
+    for i in range(-rayon, rayon+1):
+        for j in range(-rayon, rayon+1):
+            if i == 0 and j == 0: #cas où on tombe sur notre case actuelle, on saute !
+                continue
+            xNeighbor = (x + i + getWorldWidth()) % getWorldWidth()
+            yNeighbor = (y + j + getWorldHeight()) % getWorldHeight()
+            treeNeighbors.append((xNeighbor, yNeighbor))
+    return treeNeighbors 
+
+def setFire():
+    #global firstFire, xFire, yFire
+    
+    """
+    if firstFire == False:
+        xFire, yFire = startFire()
+        firstFire = True 
+    """
+
+    #neighborsFire(xFire, yFire, math.ceil(CONCENTRATION*pourcentageArbre))
+    
+    """
+    for i in [-1,0,1]:
+        for j in [-1,0,1]:
+            if getObjectAt(xFire + i, yFire + j, 1) == treeId:
+                #setObjectAt(xFire + i, yFire + j,noObjectId)
+                setObjectAt(xFire + i, yFire + j,burningTreeId)
+    """
+    xFire, yFire = None, None 
+    if noMoreObject(burningTreeId):
+        xFire, yFire = startFire()
+
+    while True:
+        spreadFire(xFire, yFire)
+
+        if noMoreObject(treeId):
+            break
+
 
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ###
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ###
@@ -825,6 +945,8 @@ it = itStamp = 0
 
 userExit = False
 
+setFire()
+
 while userExit == False:
     if it != 0 and it % 100 == 0 and verboseFps:
         print ("[fps] ", ( it - itStamp ) / ( datetime.datetime.now().timestamp()-timeStamp ) )
@@ -835,6 +957,9 @@ while userExit == False:
 
     stepWorld(it)
     stepAgents(it)
+    #if getSameKind(fishId) == 0:
+    #setFire()
+    
 
     #print(agents['bear_positions'])
     #print(agents['bear'])
