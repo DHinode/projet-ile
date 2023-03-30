@@ -50,10 +50,10 @@ versionTag = "2023-03-19_3h03"
 # display screen dimensions
 screenWidth = 930 #930
 screenHeight = 640 #640
-
+size=3 #valeur compris entre 1,2,3
 # world dimensions (ie. nb of cells in total)
-worldWidth = 32*1
-worldHeight = 32*1
+worldWidth = 32*size
+worldHeight = 32*size
 
 # concentration de map pour un multiple de 32
 # après avoir fait un echantillonage, on obtient une equation du type ax = y 
@@ -408,7 +408,7 @@ class BasicAgent:
 
 class Poisson(BasicAgent):
     fishEnergy = 30
-    maxFish = round(CONCENTRATION*pourcentageArbre)//3
+    maxFish = round(CONCENTRATION*pourcentageArbre)//(3*size)
     minFish = round(CONCENTRATION*0.008)
     def __init__(self, imageId = 2, x = None, y = None):
         BasicAgent.__init__(self, imageId, x, y, Poisson.fishEnergy)
@@ -534,7 +534,7 @@ class Ours(BasicAgent):
         setAgentAt(self.x,self.y,self.type)
         self.loseEnergy()
         if self.manger == 0:
-            if getObjectAt(self.x, self.y) == treeId:
+            if getObjectAt(self.x, self.y) in {treeId,burnedTreeId}:
                 setObjectAt(self.x, self.y, cacaArbreId)
                 shitTreeList.append((self.x, self.y))
             else:
@@ -997,7 +997,7 @@ while userExit == False:
     stepAgents(it)
     #if getSameKind(fishId) == 0:
     #setFire()
-    if random() < (len(shitList) + len(shitTreeList)) / (2*len(treeList)+1):
+    if random() < (len(shitList) + len(shitTreeList)) / (5*len(treeList)+1):
         startFire()
 
     if(it%150==0):
