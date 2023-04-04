@@ -568,7 +568,8 @@ class Ours(BasicAgent):
         return min((honeyX, honeyY), (fishX, fishY))
     
     def moveToNearestFood(self):
-        pass
+        pass        
+
         
 
         

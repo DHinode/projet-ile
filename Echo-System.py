@@ -50,7 +50,7 @@ versionTag = "2023-03-19_3h03"
 # display screen dimensions
 screenWidth = 930 #930
 screenHeight = 640 #640
-size=2 #valeur compris entre 1,2
+size=1 #valeur compris entre 1,2
 # world dimensions (ie. nb of cells in total)
 worldWidth = 32*size
 worldHeight = 32*size
@@ -311,7 +311,7 @@ def getInstanceAt(x, y):
 
 
 def getDistance(x1, y1, x2, y2):
-    return sqrt((y2-y1)**2 + (x2-x1)**2)
+    return math.sqrt((y2-y1)**2 + (x2-x1)**2)
 
 def getSameKind(kind):
     population = 0
@@ -362,7 +362,7 @@ class BasicAgent:
             setAgentAt( self.x, self.y, self.type)
             success = True
         if verbose == True:
-            if success == False:
+            if success == False and verbose:
                 print ("agent of type ",str(self.type)," cannot move.")
             else:
                 print ("agent of type ",str(self.type)," moved to (",self.x,",",self.y,")")
@@ -597,7 +597,29 @@ class Ours(BasicAgent):
         return min((honeyX, honeyY), (fishX, fishY))
     
     def moveToNearestFood(self):
-        pass
+        
+        X, Y = self.nearestFood()
+        tmpX = X - self.x
+        tmpY = Y - self.y 
+        if tmpX > 0:
+            if tmpY > 0:
+                self.move2(1, 1)
+            elif tmpY < 0 :
+                self.move2( 1, - 1)
+            else:
+                self.move2(1, 0 )
+        elif tmpX == 0:
+            if tmpY > 0:
+                self.move2(0, 1)
+            else:
+                self.move2(0,-1)
+        else:
+            if tmpY > 0:
+                self.move2( -1 , 1)
+            elif tmpY < 0 :
+                self.move2( -1, - 1)
+            else:
+                self.move2(-1, 0 )     
         
 
         
@@ -879,10 +901,15 @@ def stepAgents(it = 0):
             if a.type == fishId and random() < 0.5:
                 a.moveToMate()
             else:
+                if a.type == bearId:
+                    a.manger-=1
+                    """
+                    if a.manger < 0:
+                        a.moveToNearestFood()
+                        continue
+                    """
                 a.move()
             a.reproduce()
-            if a.type == bearId:
-                a.manger-=1
     return
 
 ### ### ### ### ### ### ### #### ### ### ### ### ### ### ### ###
