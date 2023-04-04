@@ -1006,7 +1006,12 @@ while userExit == False:
     #screen.blit(pygame.font.render(str(currentFps), True, (255,255,255)), (screenWidth-100, screenHeight-50))
 
     stepWorld(it)
-    stepAgents(it)
+
+    if treeList==[]:#condition de game over
+        pass#ajouter fonction de gameover
+    else:
+        stepAgents(it)
+
     #if getSameKind(fishId) == 0:
     #setFire()
     if random() < (len(shitList) + len(shitTreeList)) / (5*len(treeList)+1):
@@ -1108,9 +1113,6 @@ while userExit == False:
                 if verbose:
                     print ("View surface is (",viewWidth,",",viewHeight,")")
     ##################FIN KEY COMMAND#########################################
-    if treeList==[]:#condition de game over
-        #affichage fin de jeux
-        userExit=True
     if Affichage:
         MajScore(font)
     pygame.display.flip()
