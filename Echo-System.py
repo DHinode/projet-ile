@@ -50,7 +50,7 @@ versionTag = "2023-03-19_3h03"
 # display screen dimensions
 screenWidth = 930 #930
 screenHeight = 640 #640
-size=3 #valeur compris entre 1,2,3
+size=2 #valeur compris entre 1,2
 # world dimensions (ie. nb of cells in total)
 worldWidth = 32*size
 worldHeight = 32*size
@@ -798,7 +798,6 @@ def initWorld():
             y = randint(0,getWorldHeight()-1)
         setObjectAt(x,y,treeId)
         treeList.append((x, y))
-
     """
     nbBurningTrees = 15
     for i in range(nbBurningTrees):
@@ -819,6 +818,7 @@ def initWorld():
             y = randint(0,getWorldHeight()-1)
         setObjectAt(x,y,honeyId)
         honeyPos.append((x, y))
+
     
     
 
@@ -966,7 +966,18 @@ def spreadFire(rayon = 2):
 
     burningTreeList.clear()
     return newBurningTreeList
+### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ###
+### ### ### ### ### ### COMPTEUR ### ### ### ### ### ### ### ##
+### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ###
 
+def MajScore(font,it):
+    
+    ScOurs = font.render(f"Nb Ours : {getSameKind(bearId)} / {Ours.maxBear}", True, (255, 255, 255))
+    screen.blit(ScOurs, (0, 0))
+    ScFish = font.render(f"Nb poissons : {getSameKind(fishId)} / {Poisson.maxFish}", True, (255, 255, 255))
+    screen.blit(ScFish, (0, 20))
+    ScArbre= font.render(f"Nb Arbre : {len(treeList)} / {NBArbre}", True, (255, 255, 255))
+    screen.blit(ScArbre,(0,40))
 
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ###
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ###
@@ -977,14 +988,15 @@ timestamp = datetime.datetime.now().timestamp()
 displayWelcomeMessage()
 
 initWorld()
-
+NBArbre=len(treeList)
+font = pygame.font.SysFont(None, 25)
 print ("initWorld:",datetime.datetime.now().timestamp()-timestamp,"second(s)")
 timeStampStart = timeStamp = datetime.datetime.now().timestamp()
 
 it = itStamp = 0
 
 userExit = False
-
+Affichage=True
 while userExit == False:
     if it != 0 and it % 100 == 0 and verboseFps:
         print ("[fps] ", ( it - itStamp ) / ( datetime.datetime.now().timestamp()-timeStamp ) )
@@ -999,10 +1011,9 @@ while userExit == False:
     #setFire()
     if random() < (len(shitList) + len(shitTreeList)) / (5*len(treeList)+1):
         startFire()
-
     if(it%150==0):
         burningTreeList =spreadFire()
-    print((len(shitList) + len(shitTreeList)) / (len(treeList)+1))
+
     
 
     #print(agents['bear_positions'])
@@ -1054,7 +1065,9 @@ while userExit == False:
             #Shit+n: pour changer les vagues
             elif event.key == pygame.K_n and pygame.key.get_mods() & pygame.KMOD_SHIFT:
                 addNoise +=1
-                print ("noise is",addNoise%3==0) # easter-egg
+                print ("noise is",addNoise%3==0)
+            elif event.key == pygame.K_s and pygame.key.get_mods() & pygame.KMOD_SHIFT:
+                Affichage=(Affichage==False)#equivalent a not(Affichage)
             #v: pour verbose (afficher les details)
             elif event.key == pygame.K_v:
                 verbose = not(verbose)
@@ -1069,7 +1082,7 @@ while userExit == False:
                 if verbose:
                     print("View at (",xViewOffset ,",",yViewOffset,")")
             elif event.key == pygame.K_RIGHT and pygame.key.get_mods() & pygame.KMOD_SHIFT and xViewOffset + viewWidth < getWorldWidth() :
-                xViewOffset = (xViewOffset + 1 ) % getWorldWidth()
+                xViewOffsevt = (xViewOffset + 1 ) % getWorldWidth()
                 if verbose:
                     print("View at (",xViewOffset ,",",yViewOffset,")")
             elif event.key == pygame.K_DOWN and pygame.key.get_mods() & pygame.KMOD_SHIFT and yViewOffset + viewHeight < getWorldHeight():
@@ -1095,6 +1108,8 @@ while userExit == False:
                 if verbose:
                     print ("View surface is (",viewWidth,",",viewHeight,")")
     ##################FIN KEY COMMAND#########################################
+    if Affichage:
+        MajScore(font,it)
     pygame.display.flip()
     
     fpsClock.tick(maxFps) # recommended: 30 fps
