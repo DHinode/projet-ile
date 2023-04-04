@@ -1112,7 +1112,7 @@ while userExit == False:
         #affichage fin de jeux
         userExit=True
     if Affichage:
-        MajScore(font,it)
+        MajScore(font)
     pygame.display.flip()
     
     fpsClock.tick(maxFps) # recommended: 30 fps
