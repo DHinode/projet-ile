@@ -48,8 +48,8 @@ versionTag = "2023-03-19_3h03"
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ###
 
 # display screen dimensions
-screenWidth = 930 #930
-screenHeight = 640 #640
+screenWidth = 1500 #930
+screenHeight = 900 #640
 size=1 #valeur compris entre 1,2
 # world dimensions (ie. nb of cells in total)
 worldWidth = 32*size
@@ -996,6 +996,8 @@ def spreadFire(rayon = 2):
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ###
 ### ### ### ### ### ### COMPTEUR ### ### ### ### ### ### ### ##
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ###
+def Debut():
+    pass
 
 def MajScore(font):
     
@@ -1005,6 +1007,10 @@ def MajScore(font):
     screen.blit(ScFish, (0, 20))
     ScArbre= font.render(f"Nb Arbre : {len(treeList)} / {NBArbre}", True, (255, 255, 255))
     screen.blit(ScArbre,(0,40))
+
+def Fin(font):
+    affiche = font.render(f"Game Over", True, (255, 255, 255))
+    screen.blit(affiche, (((screenWidth-6*37)/2), 2*37))
 
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ###
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ###
@@ -1017,6 +1023,7 @@ displayWelcomeMessage()
 initWorld()
 NBArbre=len(treeList)
 font = pygame.font.SysFont(None, 25)
+font2= pygame.font.SysFont(None, 60)
 print ("initWorld:",datetime.datetime.now().timestamp()-timestamp,"second(s)")
 timeStampStart = timeStamp = datetime.datetime.now().timestamp()
 
@@ -1035,7 +1042,7 @@ while userExit == False:
     stepWorld(it)
 
     if treeList==[]:#condition de game over
-        pass#ajouter fonction de gameover
+        Fin(font2)
     else:
         stepAgents(it)
 
