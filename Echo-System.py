@@ -970,7 +970,7 @@ def spreadFire(rayon = 2):
 ### ### ### ### ### ### COMPTEUR ### ### ### ### ### ### ### ##
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ###
 
-def MajScore(font,it):
+def MajScore(font):
     
     ScOurs = font.render(f"Nb Ours : {getSameKind(bearId)} / {Ours.maxBear}", True, (255, 255, 255))
     screen.blit(ScOurs, (0, 0))
@@ -1108,6 +1108,9 @@ while userExit == False:
                 if verbose:
                     print ("View surface is (",viewWidth,",",viewHeight,")")
     ##################FIN KEY COMMAND#########################################
+    if treeList==[]:#condition de game over
+        #affichage fin de jeux
+        userExit=True
     if Affichage:
         MajScore(font,it)
     pygame.display.flip()
