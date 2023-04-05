@@ -26,7 +26,7 @@ def debut():
         nyan[i]=pygame.transform.scale(nyan[i], (LscreenWidth, LscreenWidth))
 
     #Font
-    Lfont = pygame.font.SysFont(None, 20)
+    Lfont = pygame.font.SysFont(None, 30)
 
     pygame.display.set_caption('Launcher Echo-System')
     LUserExit = False
@@ -48,11 +48,11 @@ def debut():
         screen.blit(nyan[current_frame% len(nyan)], (0, 0))  
         current_frame +=1
         pos_text = Lfont.render("Appuyer sur     ESAPCE    pour lancer l'ile", True, (255, 255, 255))
-        screen.blit(pos_text, (55, LscreenHeight)) 
+        screen.blit(pos_text, (15, LscreenHeight)) 
         pygame.display.flip()
         pygame.time.wait(100)
 
-        
-debut()
-pygame.quit()
-sys.exit()
+
+# debut()
+# pygame.quit()
+# sys.exit()

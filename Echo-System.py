@@ -37,8 +37,12 @@ import copy
 from Launcher import debut
 import pygame
 from pygame.locals import *
+import csv
+from cvsWriter import csvappend,csvwrite
 
-###
+filename = sys.argv[1] #le fichier entre en param 
+#Creation entete du fichier et vide le fichier
+csvwrite(filename, [["#it",'Ours', 'Poisson', 'Arbre']])
 
 versionTag = "2023-03-19_3h03"
 
@@ -73,7 +77,7 @@ objectMapLevels = 8 # number of levels for the objectMap. This determines how ma
 xViewOffset = 0
 yViewOffset = 0
 
-addNoise = 0
+addNoise = 1
 
 maxFps = 30 # set up maximum number of frames-per-second
 
@@ -998,14 +1002,17 @@ def spreadFire(rayon = 2):
 ### ### ### ### ### ### COMPTEUR ### ### ### ### ### ### ### ##
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ###
 
-def MajScore(font):
-    
-    ScOurs = font.render(f"Nb Ours : {getSameKind(bearId)} / {Ours.maxBear}", True, (255, 255, 255))
+def MajScore(font,it):
+    a=getSameKind(bearId)
+    b=getSameKind(fishId)
+    c=len(treeList)
+    ScOurs = font.render(f"Nb Ours : {a} / {Ours.maxBear}", True, (255, 255, 255))
     screen.blit(ScOurs, (0, 0))
-    ScFish = font.render(f"Nb poissons : {getSameKind(fishId)} / {Poisson.maxFish}", True, (255, 255, 255))
+    ScFish = font.render(f"Nb poissons : {b} / {Poisson.maxFish}", True, (255, 255, 255))
     screen.blit(ScFish, (0, 20))
-    ScArbre= font.render(f"Nb Arbre : {len(treeList)} / {NBArbre}", True, (255, 255, 255))
+    ScArbre= font.render(f"Nb Arbre : {c} / {NBArbre}", True, (255, 255, 255))
     screen.blit(ScArbre,(0,40))
+    csvappend(filename,[[it, a,b,c]])
 
 def Fin(font):
     affiche = font.render(f"Game Over", True, (255, 255, 255))
@@ -1146,8 +1153,8 @@ while userExit == False:
                 if verbose:
                     print ("View surface is (",viewWidth,",",viewHeight,")")
     ##################FIN KEY COMMAND#########################################
-    if Affichage:
-        MajScore(font)
+    if Affichage and treeList !=[]:
+        MajScore(font, it)
     pygame.display.flip()
     
     fpsClock.tick(maxFps) # recommended: 30 fps
