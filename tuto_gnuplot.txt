@@ -1,0 +1,39 @@
+Pour lancer gnuplot taper:
+    gnuplot
+
+Pour utiliser un fichier csv il faut au prealable :
+    set datafile separator ","
+    (par deffault on a un espace ou une tabulation)
+
+Pour afficher un graphique 1 courbe :
+    plot "<data.csv>" using 1:2 with lines title "<nom de la courbe>" delimiter ","
+
+Pour ajouter des courbe après avoir plot:
+    replot "<data.csv>" using 1:2 with lines title "<nom de la courbe>"
+
+Pour remettre gnuplot par deffault (si on fait nptk) :
+    reset
+
+Pour remettre a l'echelle:
+    set xrange [xmin:xmax]  # xmin et xmax sont les valeurs minimale et maximale sur l'axe horizontal
+    set xtics xmin, 10, xmax # 10 est le pas de la plage de valeurs sur l'axe horizontal
+    set autoscale y #la version comme c'etait
+
+Pour avoir un png:
+    set terminal png
+    set output "myplot.png"
+
+Pour donner des titre au axes et graphique:
+    set title "Mon graphique"
+    set xlabel "Axe X"
+    set ylabel "Axe Y"
+
+Dans notre cas:
+set terminal png
+set output "Graphe1.png"
+set title "Evolution des ours, poissons, arbre au cours du temps"
+set xlabel "Temps en iteration (it)"
+set xlabel "Population"
+plot "eggs.csv" using 1:2 with lines title "Ours","eggs.csv" using 1:3 with lines title "Poisson","eggs.csv" using 1:4 with lines title "Arbre"
+
+#pour de nouveau graph il suffit de mettre un nouveau output
