@@ -34,8 +34,7 @@ from random import *
 import math
 import time
 import copy
-#from Agent import *
-
+from Launcher import debut
 import pygame
 from pygame.locals import *
 
@@ -48,8 +47,8 @@ versionTag = "2023-03-19_3h03"
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ###
 
 # display screen dimensions
-screenWidth = 1500 #930
-screenHeight = 900 #640
+screenWidth = 930 #930
+screenHeight = 640 #640
 size=1 #valeur compris entre 1,2
 # world dimensions (ie. nb of cells in total)
 worldWidth = 32*size
@@ -89,6 +88,8 @@ verboseFps = False # display FPS every once in a while
 
 
 pygame.init()
+
+debut()
 
 pygame.key.set_repeat(5,5)
 
@@ -996,8 +997,6 @@ def spreadFire(rayon = 2):
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ###
 ### ### ### ### ### ### COMPTEUR ### ### ### ### ### ### ### ##
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ###
-def Debut():
-    pass
 
 def MajScore(font):
     
