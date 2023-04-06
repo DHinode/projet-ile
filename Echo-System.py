@@ -438,13 +438,13 @@ class Poisson(BasicAgent):
                 if attempt > 0:
                     return
         
-        if getObjectAt(xNew,yNew) in {waterId, cacaId} and getAgentAt(xNew,yNew) != fishId: #don't collide with object and an instance of same kind
+        if getObjectAt(xNew,yNew) in {waterId, cacaId} and getAgentAt(xNew,yNew) != fishId and getAgentAt(xNew, yNew) == noAgentId: #don't collide with object and an instance of same kind
             setAgentAt(self.x,self.y,noAgentId)
             self.x = xNew
             self.y = yNew
             setAgentAt(self.x,self.y,self.type)
             setFishPheromonesAt(self.x, self.y, 1)
-            self.eatCaca()
+            #self.eatCaca()
             self.loseEnergy()
         if verbose == True:
             print ("agent of type ",str(self.type),"located at (",self.x,",",self.y,")")
@@ -457,7 +457,7 @@ class Poisson(BasicAgent):
         xNew = (xNew + getWorldWidth()) % getWorldWidth()
         yNew = (yNew + getWorldHeight()) % getWorldHeight()
 
-        if getObjectAt(xNew,yNew) in {waterId, cacaId} and getTerrainAt(xNew,yNew) != 1: # dont move if collide with object or is on land
+        if getObjectAt(xNew,yNew) in {waterId, cacaId} and getTerrainAt(xNew,yNew) != 1 and getAgentAt(xNew, yNew) == noAgentId: # dont move if collide with object or is on land
             setAgentAt(self.x,self.y,noAgentId)
             self.x = xNew
             self.y = yNew
@@ -519,12 +519,14 @@ class Ours(BasicAgent):
     bearEnergy = 15
     def __init__(self, imageId = 3, x = None, y = None):
         BasicAgent.__init__(self, imageId, x, y, Ours.bearEnergy)
-        self.move2(getWorldWidth() // 2, getWorldHeight() // 2)
+        BasicAgent.move2(self, getWorldWidth() // 2, getWorldHeight() // 2)
         self.manger = -1
     
     def move(self):
+        
         self.eatFish()
-        #self.eatHoney()
+        
+        self.eatHoney()
     
         xNew = self.x
         yNew = self.y
@@ -533,11 +535,20 @@ class Ours(BasicAgent):
         else:
             yNew = ( self.y + [-1,+1][randint(0,1)] + getWorldHeight() ) % getWorldHeight()
         #can move anywhere
+        #if getAgentAt(xNew, yNew) != bearId:
         setAgentAt(self.x,self.y,noAgentId)
         self.x = xNew
         self.y = yNew
         setAgentAt(self.x,self.y,self.type)
         self.loseEnergy()
+        
+        """
+        if self.manger <= -1:
+            if getObjectAt(self.x, self.y) == fishId:
+                self.eatFish()
+            elif getObjectAt(self.x, self.y) == honeyId:
+                self.eatHoney()
+        """
         if self.manger == 0:
             if getObjectAt(self.x, self.y) in {treeId,burnedTreeId}:
                 setObjectAt(self.x, self.y, cacaArbreId)
@@ -548,7 +559,79 @@ class Ours(BasicAgent):
         if verbose == True:
             print ("agent of type ",str(self.type),"located at (",self.x,",",self.y,")")
         return
+        
     
+    def move2(self, xNew, yNew):
+        success = False
+
+        #if getAgentAt(xNew, yNew) != bearId:
+        setAgentAt( self.x, self.y, noAgentId)
+        self.x = ( self.x + xNew + worldWidth ) % worldWidth
+        self.y = ( self.y + yNew + worldHeight ) % worldHeight
+        setAgentAt( self.x, self.y, self.type)
+        success = True
+
+        if self.manger <= -1:
+            if getObjectAt(self.x, self.y) == fishId:
+                self.eatFish()
+            elif getObjectAt(self.x, self.y) == honeyId:
+                self.eatHoney()
+
+        if self.manger == 0:
+            if getObjectAt(self.x, self.y) in {treeId,burnedTreeId}:
+                setObjectAt(self.x, self.y, cacaArbreId)
+                shitTreeList.append((self.x, self.y))
+            else:
+                setObjectAt(self.x, self.y, cacaId)
+                shitList.append((self.x, self.y))
+        if verbose == True:
+            if success == False and verbose:
+                print ("agent of type ",str(self.type)," cannot move.")
+            else:
+                print ("agent of type ",str(self.type)," moved to (",self.x,",",self.y,")")
+        return
+    
+    
+    def move3(self):
+        if getObjectAt(self.x, self.y) == fishId:
+                self.eatFish()
+        elif getObjectAt(self.x, self.y) == honeyId:
+            self.eatHoney()
+
+        xNew = self.x
+        yNew = self.y
+        if random() < 0.1:
+            self.dirX = [-1, 0, +1][randint(0,2)]
+        elif random() < 0.1:
+            self.dirY = [-1, 0, +1][randint(0,2)]
+        xNew = ( self.x + self.dirX + getWorldWidth() ) % getWorldWidth()
+        yNew = ( self.y + self.dirY + getWorldHeight() ) % getWorldHeight()
+        #can move anywhere
+        #if getAgentAt(xNew, yNew) != bearId:
+        setAgentAt(self.x,self.y,noAgentId)
+        self.x = xNew
+        self.y = yNew
+        setAgentAt(self.x,self.y,self.type)
+        self.loseEnergy()
+        
+        """
+        if self.manger <= -1:
+            if getObjectAt(self.x, self.y) == fishId:
+                self.eatFish()
+            elif getObjectAt(self.x, self.y) == honeyId:
+                self.eatHoney()
+        """
+        if self.manger == 0:
+            if getObjectAt(self.x, self.y) in {treeId,burnedTreeId}:
+                setObjectAt(self.x, self.y, cacaArbreId)
+                shitTreeList.append((self.x, self.y))
+            else:
+                setObjectAt(self.x, self.y, cacaId)
+                shitList.append((self.x, self.y))
+        if verbose == True:
+            print ("agent of type ",str(self.type),"located at (",self.x,",",self.y,")")
+        return
+
     def reproduce(self):  
         xNew, yNew = BasicAgent.reproduce(self)
         if xNew is not None and yNew is not None and Ours.maxBear > getSameKind(self.type)or getSameKind(self.type) < Ours.minBear:
@@ -587,14 +670,17 @@ class Ours(BasicAgent):
         dist1 = getDistance(honeyX, honeyY, self.x, self.y)
         for i in honeyPos:
             posX, posY = i 
+            dist1 = getDistance(honeyX, honeyY, self.x, self.y)
             dist2 = getDistance(posX, posY, self.x, self.y)
             if dist2 < dist1:
                 honeyX, honeyY = posX, posY 
         
+
         fishX, fishY = 0, 0
         dist1 = getDistance(fishX, fishY, self.x, self.y)
         for i in agentsInformation['agents']:
             if i.type == fishId:
+                dist1 = getDistance(fishX, fishY, self.x, self.y)
                 dist2 = getDistance(i.x, i.y, self.x, self.y)
                 if dist2 < dist1:
                     fishX, fishY = i.x, i.y 
@@ -602,7 +688,6 @@ class Ours(BasicAgent):
         return min((honeyX, honeyY), (fishX, fishY))
     
     def moveToNearestFood(self):
-        
         X, Y = self.nearestFood()
         tmpX = X - self.x
         tmpY = Y - self.y 
@@ -610,7 +695,7 @@ class Ours(BasicAgent):
             if tmpY > 0:
                 self.move2(1, 1)
             elif tmpY < 0 :
-                self.move2( 1, - 1)
+                self.move2(1, - 1)
             else:
                 self.move2(1, 0 )
         elif tmpX == 0:
@@ -620,20 +705,12 @@ class Ours(BasicAgent):
                 self.move2(0,-1)
         else:
             if tmpY > 0:
-                self.move2( -1 , 1)
+                self.move2(-1, 1)
             elif tmpY < 0 :
-                self.move2( -1, - 1)
+                self.move2(-1, -1)
             else:
-                self.move2(-1, 0 )     
+                self.move2(-1, 0)     
         
-
-        
-
-            
-
-
-
-
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ###
 ### ### ### ### ### ### ### AJOUTS ### ### ### ### ### ### ###
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ###
@@ -908,11 +985,15 @@ def stepAgents(it = 0):
             else:
                 if a.type == bearId:
                     a.manger-=1
-                    """
-                    if a.manger < 0:
+                    
+                    if a.manger <= 0:
                         a.moveToNearestFood()
                         continue
-                    """
+                    
+                    if a.manger > 0:
+                        a.move3()
+                        continue
+                    
                 a.move()
             a.reproduce()
     return
@@ -1008,7 +1089,7 @@ def MajScore(font,it):
     c=len(treeList)
     ScOurs = font.render(f"Nb Ours : {a} / {Ours.maxBear}", True, (255, 255, 255))
     screen.blit(ScOurs, (0, 0))
-    ScFish = font.render(f"Nb poissons : {b} / {Poisson.maxFish}", True, (255, 255, 255))
+    ScFish = font.render(f"Nb Poisson : {b} / {Poisson.maxFish}", True, (255, 255, 255))
     screen.blit(ScFish, (0, 20))
     ScArbre= font.render(f"Nb Arbre : {c} / {NBArbre}", True, (255, 255, 255))
     screen.blit(ScArbre,(0,40))
@@ -1017,7 +1098,7 @@ def MajScore(font,it):
 def Fin(font):
     affiche = font.render(f"Game Over", True, (255, 255, 255))
     screen.blit(affiche, (((screenWidth-6*37)/2), 2*37))
-
+    
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ###
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ###
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ###
@@ -1047,8 +1128,18 @@ while userExit == False:
 
     stepWorld(it)
 
-    if treeList==[]:#condition de game over
+    if treeList==[] and burningTreeList ==[]:#condition de game over
         Fin(font2)
+        for event in pygame.event.get():
+            #condition d'arret
+            if event.type == QUIT:
+                pygame.quit()
+                sys.exit()
+            #si on relache le bouton
+            if event.type == KEYUP:
+                #echap: pour sortir du jeux
+                if event.key == K_ESCAPE or event.key == K_SPACE:
+                    userExit = True
     else:
         stepAgents(it)
 
@@ -1058,23 +1149,6 @@ while userExit == False:
         startFire()
     if(it%150==0):
         burningTreeList =spreadFire()
-
-    
-
-    #print(agents['bear_positions'])
-    #print(agents['bear'])
-    #print(agents['fish_pheromones'])
-
-    """
-    nbLand = 0
-    for x in range( len( terrainMap[0] ) ):
-        for y in range( len( terrainMap ) ):
-            if terrainMap[x][y] == 1:
-                nbLand = nbLand + 1
-    print("#################################################")
-    print("Concentration :", nbLand/worldWidth*worldHeight)
-    """
-
 
     ####################Key COMMAND######################
     # continuous stroke
@@ -1153,7 +1227,7 @@ while userExit == False:
                 if verbose:
                     print ("View surface is (",viewWidth,",",viewHeight,")")
     ##################FIN KEY COMMAND#########################################
-    if Affichage and treeList !=[]:
+    if Affichage and treeList !=[] or burningTreeList != []:
         MajScore(font, it)
     pygame.display.flip()
     
