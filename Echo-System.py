@@ -1098,7 +1098,27 @@ def MajScore(font,it):
 def Fin(font):
     affiche = font.render(f"Game Over", True, (255, 255, 255))
     screen.blit(affiche, (((screenWidth-6*37)/2), 2*37))
+
+def Pause():
+    pause=True
     
+    while pause==True:
+        for event in pygame.event.get():
+            #quitte la simu quand on veut
+            if event.type == QUIT:
+                pygame.quit()
+                sys.exit()
+            if event.type == KEYUP:
+                #idem
+                if event.key == K_ESCAPE:
+                    pygame.quit()
+                    sys.exit()
+                #barra space: pour dépause
+                if event.key == K_SPACE:
+                    pause=False
+
+
+
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ###
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ###
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ###
@@ -1130,16 +1150,6 @@ while userExit == False:
 
     if treeList==[] and burningTreeList ==[]:#condition de game over
         Fin(font2)
-        for event in pygame.event.get():
-            #condition d'arret
-            if event.type == QUIT:
-                pygame.quit()
-                sys.exit()
-            #si on relache le bouton
-            if event.type == KEYUP:
-                #echap: pour sortir du jeux
-                if event.key == K_ESCAPE or event.key == K_SPACE:
-                    userExit = True
     else:
         stepAgents(it)
 
@@ -1181,6 +1191,9 @@ while userExit == False:
             #echap: pour sortir du jeux
             if event.key == K_ESCAPE:
                 userExit = True
+            #barra space: pour pause
+            if event.key == K_SPACE:
+                Pause()
             #Shit+n: pour changer les vagues
             elif event.key == pygame.K_n and pygame.key.get_mods() & pygame.KMOD_SHIFT:
                 addNoise +=1
