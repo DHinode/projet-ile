@@ -991,7 +991,8 @@ def stepAgents(it = 0):
                         continue
                     
                 a.move()
-            a.reproduce()
+            if random() < 0.08:
+                a.reproduce()
     return
 ### ### ### ### ### ### ### #### ### ### ### ### ### ### ### ###
 ### ### ### ### ### ### ### FIRE ### ### ### ### ### ### ### ###
