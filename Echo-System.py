@@ -1192,12 +1192,16 @@ while userExit == False:
             if event.key == K_ESCAPE:
                 userExit = True
             #barra space: pour pause
-            if event.key == K_SPACE:
+            elif event.key == K_SPACE:
                 Pause()
             #Shit+n: pour changer les vagues
             elif event.key == pygame.K_n and pygame.key.get_mods() & pygame.KMOD_SHIFT:
                 addNoise +=1
                 print ("noise is",addNoise%3==0)
+            #s: prend des screenshots
+            elif event.key == pygame.K_s:
+                pygame.image.save(screen, "capture"+str(it)+".png")
+            #shift+s: pour mettre l'affichage
             elif event.key == pygame.K_s and pygame.key.get_mods() & pygame.KMOD_SHIFT:
                 Affichage=(Affichage==False)#equivalent a not(Affichage)
             #v: pour verbose (afficher les details)
