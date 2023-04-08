@@ -388,8 +388,8 @@ class BasicAgent:
                 for q in [-1, 0, 1]:
                     if i != self and i.type == self.type:
                         if (self.x + p, self.y + q) == (i.x, i.y):
-                            #if self.energy > 0:
-                            return (self.x + p, self.y + q)
+                            if self.energy > 0:
+                                return (self.x + p, self.y + q)
         return (None, None)
     
     def killAgent(self):
@@ -445,7 +445,7 @@ class Poisson(BasicAgent):
             setAgentAt(self.x,self.y,self.type)
             setFishPheromonesAt(self.x, self.y, 1)
             #self.eatCaca()
-            self.loseEnergy()
+            #self.loseEnergy()
         if verbose == True:
             print ("agent of type ",str(self.type),"located at (",self.x,",",self.y,")")
         return
@@ -457,13 +457,13 @@ class Poisson(BasicAgent):
         xNew = (xNew + getWorldWidth()) % getWorldWidth()
         yNew = (yNew + getWorldHeight()) % getWorldHeight()
 
-        if getObjectAt(xNew,yNew) in {waterId, cacaId} and getTerrainAt(xNew,yNew) != 1 and getAgentAt(xNew, yNew) == noAgentId: # dont move if collide with object or is on land
+        if getObjectAt(xNew,yNew) in {waterId, cacaId} and getTerrainAt(xNew,yNew) != 1 and getAgentAt(xNew, yNew) == noAgentId and getAgentAt(xNew,yNew) != fishId: # dont move if collide with object or is on land
             setAgentAt(self.x,self.y,noAgentId)
             self.x = xNew
             self.y = yNew
             setAgentAt(self.x,self.y,self.type)
             setFishPheromonesAt(self.x, self.y, 1)
-            self.setCheatCodeEnergy(Poisson.minFish,Poisson.fishEnergy)
+            #self.setCheatCodeEnergy(Poisson.minFish,Poisson.fishEnergy)
         if verbose == True:
             print ("agent of type ",str(self.type),"located at (",self.x,",",self.y,")")
         return
@@ -524,9 +524,10 @@ class Ours(BasicAgent):
     
     def move(self):
         
-        self.eatFish()
-        
-        self.eatHoney()
+        if getAgentAt(self.x, self.y) == fishId:
+                self.eatFish()
+        elif getObjectAt(self.x, self.y) == honeyId:
+            self.eatHoney()
     
         xNew = self.x
         yNew = self.y
@@ -534,17 +535,17 @@ class Ours(BasicAgent):
             xNew = ( self.x + [-1,+1][randint(0,1)] + getWorldWidth() ) % getWorldWidth()
         else:
             yNew = ( self.y + [-1,+1][randint(0,1)] + getWorldHeight() ) % getWorldHeight()
-        #can move anywhere
-        #if getAgentAt(xNew, yNew) != bearId:
-        setAgentAt(self.x,self.y,noAgentId)
-        self.x = xNew
-        self.y = yNew
-        setAgentAt(self.x,self.y,self.type)
-        self.loseEnergy()
-        
+        #can move anywhere appart from its own kind
+        if getAgentAt(xNew, yNew) != bearId:
+            setAgentAt(self.x,self.y,noAgentId)
+            self.x = xNew
+            self.y = yNew
+            setAgentAt(self.x,self.y,self.type)
+            self.loseEnergy()
+            
         """
         if self.manger <= -1:
-            if getObjectAt(self.x, self.y) == fishId:
+            if getAgentAt(self.x, self.y) == fishId:
                 self.eatFish()
             elif getObjectAt(self.x, self.y) == honeyId:
                 self.eatHoney()
@@ -560,11 +561,10 @@ class Ours(BasicAgent):
             print ("agent of type ",str(self.type),"located at (",self.x,",",self.y,")")
         return
         
-    
+    """
     def move2(self, xNew, yNew):
         success = False
-
-        #if getAgentAt(xNew, yNew) != bearId:
+  
         setAgentAt( self.x, self.y, noAgentId)
         self.x = ( self.x + xNew + worldWidth ) % worldWidth
         self.y = ( self.y + yNew + worldHeight ) % worldHeight
@@ -590,33 +590,33 @@ class Ours(BasicAgent):
             else:
                 print ("agent of type ",str(self.type)," moved to (",self.x,",",self.y,")")
         return
-    
+    """
     
     def move3(self):
-        if getObjectAt(self.x, self.y) == fishId:
+        if getAgentAt(self.x, self.y) == fishId:
                 self.eatFish()
         elif getObjectAt(self.x, self.y) == honeyId:
             self.eatHoney()
 
         xNew = self.x
         yNew = self.y
-        if random() < 0.1:
+        if random() < 0.5:
             self.dirX = [-1, 0, +1][randint(0,2)]
-        elif random() < 0.1:
+        else:
             self.dirY = [-1, 0, +1][randint(0,2)]
         xNew = ( self.x + self.dirX + getWorldWidth() ) % getWorldWidth()
         yNew = ( self.y + self.dirY + getWorldHeight() ) % getWorldHeight()
-        #can move anywhere
-        #if getAgentAt(xNew, yNew) != bearId:
-        setAgentAt(self.x,self.y,noAgentId)
-        self.x = xNew
-        self.y = yNew
-        setAgentAt(self.x,self.y,self.type)
-        self.loseEnergy()
-        
+        #can move anywhere appart from its own kind
+        if getAgentAt(xNew, yNew) != bearId:
+            setAgentAt(self.x,self.y,noAgentId)
+            self.x = xNew
+            self.y = yNew
+            setAgentAt(self.x,self.y,self.type)
+            self.loseEnergy()
+            
         """
         if self.manger <= -1:
-            if getObjectAt(self.x, self.y) == fishId:
+            if getAgentAt(self.x, self.y) == fishId:
                 self.eatFish()
             elif getObjectAt(self.x, self.y) == honeyId:
                 self.eatHoney()
@@ -689,8 +689,8 @@ class Ours(BasicAgent):
     
     def moveToNearestFood(self):
         X, Y = self.nearestFood()
-        tmpX = X - self.x
-        tmpY = Y - self.y 
+        tmpX = X #- self.x
+        tmpY = Y #- self.y 
         if tmpX > 0:
             if tmpY > 0:
                 self.move2(1, 1)
@@ -973,29 +973,28 @@ def stepWorld( it = 0 ):
 
     return
 
-
 def stepAgents(it = 0):
     # move agent
     if it % (maxFps/10) == 0:
         shuffle(agentsInformation['agents']) # shuffle agents in in-place (i.e. agents is modified)
         
         for a in agentsInformation['agents']:   
+            a.reproduce()
             if a.type == fishId and random() < 0.5:
                 a.moveToMate()
             else:
                 if a.type == bearId:
                     a.manger-=1
-                    
+                    """
                     if a.manger <= 0:
                         a.moveToNearestFood()
                         continue
-                    
+                    """
                     if a.manger > 0:
                         a.move3()
                         continue
                     
                 a.move()
-            a.reproduce()
     return
 
 ### ### ### ### ### ### ### #### ### ### ### ### ### ### ### ###
