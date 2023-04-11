@@ -81,7 +81,7 @@ addNoise = 1
 
 maxFps = 30 # set up maximum number of frames-per-second
 
-verbose = True # display message in console on/off
+verbose = False # display message in console on/off
 verboseFps = False # display FPS every once in a while
 
 
@@ -594,7 +594,7 @@ class Ours(BasicAgent):
                 shitTreeList.append((self.x, self.y))
             else:
                 setObjectAt(self.x, self.y, cacaId)
-                shitList.append((self.x, self.y))
+                shitList.append((self.x, self.y)) 
             if verbose == True:
                 print ("agent of type ",str(self.type),"took a shit at (",self.x,",",self.y,")")
         if verbose == True:
@@ -1156,7 +1156,7 @@ timeStampStart = timeStamp = datetime.datetime.now().timestamp()
 it = itStamp = 0
 
 userExit = False
-Affichage=True
+Affichage=False
 while userExit == False:
     if it != 0 and it % 100 == 0 and verboseFps:
         print ("[fps] ", ( it - itStamp ) / ( datetime.datetime.now().timestamp()-timeStamp ) )
@@ -1217,12 +1217,12 @@ while userExit == False:
             elif event.key == pygame.K_n and pygame.key.get_mods() & pygame.KMOD_SHIFT:
                 addNoise +=1
                 print ("noise is",addNoise%3==0)
+            #shift+a: pour mettre l'affichage
+            elif pygame.key.get_mods() & pygame.KMOD_SHIFT and event.key == pygame.K_a:
+                Affichage=not Affichage
             #s: prend des screenshots
             elif event.key == pygame.K_s:
                 pygame.image.save(screen, "capture"+str(it)+".png")
-            #shift+s: pour mettre l'affichage
-            elif event.key == pygame.K_s and pygame.key.get_mods() & pygame.KMOD_SHIFT:
-                Affichage=(Affichage==False)#equivalent a not(Affichage)
             #v: pour verbose (afficher les details)
             elif event.key == pygame.K_v:
                 verbose = not(verbose)
@@ -1263,7 +1263,7 @@ while userExit == False:
                 if verbose:
                     print ("View surface is (",viewWidth,",",viewHeight,")")
     ##################FIN KEY COMMAND#########################################
-    if Affichage and treeList !=[] or burningTreeList != []:
+    if Affichage :
         MajScore(font, it)
     pygame.display.flip()
     
