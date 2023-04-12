@@ -400,6 +400,9 @@ class BasicAgent:
 
     def loseEnergy(self):
         self.energy -= CONCENTRATION*getSameKind(self.type)
+    
+    def setEnergy(self, x):
+        self.energy = self.energy + x 
 
  ######################   
     def setCheatCodeEnergy(self, min, energyBoost):
@@ -415,6 +418,7 @@ class Poisson(BasicAgent):
     fishEnergy = 30
     maxFish = 3#round(CONCENTRATION*pourcentageArbre)//(3*size)
     minFish = round(CONCENTRATION*0.008)
+    pReprodFish = 0.0005 
     def __init__(self, imageId = 2, x = None, y = None):
         BasicAgent.__init__(self, imageId, x, y, Poisson.fishEnergy)
 
@@ -499,10 +503,10 @@ class Poisson(BasicAgent):
 
     def reproduce(self):  
         xNew, yNew = BasicAgent.reproduce(self)
-        if (xNew is not None and yNew is not None and Poisson.maxFish > getSameKind(self.type)) or getSameKind(self.type) < Poisson.minFish:
+        if (xNew is not None and yNew is not None and Poisson.maxFish > getSameKind(self.type)) or getSameKind(self.type) < Poisson.minFish and random() < Poisson.pReprodFish:
             newFish = Poisson(fishId)
             agentsInformation['agents'].append(newFish)
-            self.energy = self.energy // 2
+            self.energy = self.energy - 2
             if verbose == True:
                 print ("agent of type ",str(self.type),"reproduced at (",self.x,",",self.y,")")
         return
@@ -511,16 +515,19 @@ class Poisson(BasicAgent):
         if (self.x, self.y) in shitList:
             shitList.remove((self.x, self.y))
             setObjectAt(self.x, self.y, noObjectId)
+            if verbose == True:
+                print ("agent of type ",str(self.type),"ate at (",self.x,",",self.y,")") 
 
 
 class Ours(BasicAgent):
-    maxBear = 5#round(0.015*CONCENTRATION) 
+    maxBear = round(0.015*CONCENTRATION) 
     minBear = 5
     bearEnergy = 15
+    pReprodBear = 0.5
     def __init__(self, imageId = 3, x = None, y = None):
-        BasicAgent.__init__(self, imageId, x, y, Ours.bearEnergy)
-        BasicAgent.move2(self, getWorldWidth() // 2, getWorldHeight() // 2)
         self.manger = -1
+        super().__init__(imageId, x, y, Ours.bearEnergy)
+        super().move2(getWorldWidth() // 2, getWorldHeight() // 2)
     
     def isBurnedBear(self):
         if getObjectAt(self.x, self.y) == burningTreeId:
@@ -565,42 +572,53 @@ class Ours(BasicAgent):
             else:
                 setObjectAt(self.x, self.y, cacaId)
                 shitList.append((self.x, self.y))
+            if verbose == True:
+                print ("agent of type ",str(self.type),"took a shit at (",self.x,",",self.y,")") 
         if verbose == True:
             print ("agent of type ",str(self.type),"located at (",self.x,",",self.y,")")
         return
         
-    """
     def move2(self, xNew, yNew):
         if self.isBurnedBear() == True :
             return 
-        success = False
-  
-        setAgentAt( self.x, self.y, noAgentId)
-        self.x = ( self.x + xNew + worldWidth ) % worldWidth
-        self.y = ( self.y + yNew + worldHeight ) % worldHeight
-        setAgentAt( self.x, self.y, self.type)
-        success = True
 
+        if getAgentAt(self.x, self.y) == fishId:
+                self.eatFish()
+        elif getObjectAt(self.x, self.y) == honeyId:
+            self.eatHoney()
+
+        success = False
+
+        #can move anywhere appart from its own kind
+        if getAgentAt(xNew, yNew) != bearId:
+            setAgentAt( self.x, self.y, noAgentId)
+            self.x = ( self.x + xNew + worldWidth ) % worldWidth
+            self.y = ( self.y + yNew + worldHeight ) % worldHeight
+            setAgentAt( self.x, self.y, self.type)
+            success = True
+
+        """
         if self.manger <= -1:
-            if getObjectAt(self.x, self.y) == fishId:
+            if getAgentAt(self.x, self.y) == fishId:
                 self.eatFish()
             elif getObjectAt(self.x, self.y) == honeyId:
                 self.eatHoney()
-
+        """
         if self.manger == 0:
             if getObjectAt(self.x, self.y) in {treeId,burnedTreeId}:
                 setObjectAt(self.x, self.y, cacaArbreId)
                 shitTreeList.append((self.x, self.y))
             else:
                 setObjectAt(self.x, self.y, cacaId)
-                shitList.append((self.x, self.y))
+                shitList.append((self.x, self.y)) 
+            if verbose == True:
+                print ("agent of type ",str(self.type),"took a shit at (",self.x,",",self.y,")")
         if verbose == True:
             if success == False and verbose:
                 print ("agent of type ",str(self.type)," cannot move.")
             else:
                 print ("agent of type ",str(self.type)," moved to (",self.x,",",self.y,")")
         return
-    """
     
     def move3(self):
         if self.isBurnedBear() == True :
@@ -641,13 +659,16 @@ class Ours(BasicAgent):
             else:
                 setObjectAt(self.x, self.y, cacaId)
                 shitList.append((self.x, self.y))
+            if verbose == True:
+                print ("agent of type ",str(self.type),"took a shit at (",self.x,",",self.y,")")
+
         if verbose == True:
             print ("agent of type ",str(self.type),"located at (",self.x,",",self.y,")")
         return
 
     def reproduce(self):  
         xNew, yNew = BasicAgent.reproduce(self)
-        if xNew is not None and yNew is not None and Ours.maxBear > getSameKind(self.type)or getSameKind(self.type) < Ours.minBear:
+        if xNew is not None and yNew is not None and Ours.maxBear > getSameKind(self.type)or getSameKind(self.type) < Ours.minBear and random() < Ours.pReprodBear:
             newBear = Ours(bearId, xNew, yNew)
             agentsInformation['agents'].append(newBear)
             if verbose == True:
@@ -661,9 +682,11 @@ class Ours(BasicAgent):
                     prey = getInstanceAt((self.x + p + getWorldWidth())%getWorldWidth(), (self.y + q + getWorldHeight())%getWorldHeight())
                     if prey is not None:
                         prey.killAgent()
-                        self.energy += 1
+                        self.setEnergy(1)
                         if self.manger < 0:
                             self.manger = 10
+                        if verbose == True:
+                            print ("agent of type ",str(self.type),"ate a fish at (",self.x,",",self.y,")") 
 
     
     def eatHoney(self):
@@ -673,6 +696,8 @@ class Ours(BasicAgent):
                         self.energy += math.ceil(CONCENTRATION*pourcentageMiel)
                         if self.manger < 0:
                             self.manger = 10
+                        if verbose == True:
+                            print ("agent of type ",str(self.type),"ate honey at (",self.x,",",self.y,")") 
     
     def getEnergy(self):
         print("Energie : ", self.energy)
@@ -901,8 +926,9 @@ def initWorld():
             setObjectAt( x+x_offset, y+y_offset, -1 ) # add a virtual object: not displayed, but used to forbid agent(s) to come here.
     setObjectAt( x_offset+3, y_offset+4, 7 )
 
-    for i in range(5):
+    for i in range(Poisson.minFish):
         agentsInformation['agents'].append(Poisson(fishId))
+    for i in range(Ours.minBear):
         agentsInformation['agents'].append(Ours(bearId))
 
     nbTrees =  math.ceil(CONCENTRATION*pourcentageArbre ) 
@@ -992,22 +1018,23 @@ def stepAgents(it = 0):
         shuffle(agentsInformation['agents']) # shuffle agents in in-place (i.e. agents is modified)
         
         for a in agentsInformation['agents']:   
-            a.reproduce()
             if a.type == fishId and random() < 0.5:
                 a.moveToMate()
             else:
                 if a.type == bearId:
                     a.manger-=1
-                    """
+                    
                     if a.manger <= 0:
                         a.moveToNearestFood()
-                        continue
-                    """
+                        #continue
+                    
                     if a.manger > 0:
                         a.move3()
                         continue
                     
                 a.move()
+            #if random() < 0.08:
+            a.reproduce()
     return
 
 ### ### ### ### ### ### ### #### ### ### ### ### ### ### ### ###
@@ -1223,7 +1250,7 @@ while userExit == False:
 
     #if getSameKind(fishId) == 0:
     #setFire()
-    if random() < (len(shitList) + len(shitTreeList)) / (5*len(treeList)+1):
+    if random() < (len(shitList) + len(shitTreeList)) / (100*len(treeList)+1):
         startFire()
     if(it%150==0):
         burningTreeList =spreadFire()
@@ -1266,12 +1293,13 @@ while userExit == False:
             elif event.key == pygame.K_n and pygame.key.get_mods() & pygame.KMOD_SHIFT:
                 addNoise +=1
                 print ("noise is",addNoise%3==0)
+            #shift+a: pour mettre l'affichage
+            elif pygame.key.get_mods() & pygame.KMOD_SHIFT and event.key == pygame.K_a:
+                Affichage=not Affichage
             #s: prend des screenshots
             elif event.key == pygame.K_s:
                 pygame.image.save(screen, "capture"+str(it)+".png")
-            #shift+s: pour mettre l'affichage
-            elif event.key == pygame.K_s and pygame.key.get_mods() & pygame.KMOD_SHIFT:
-                Affichage=(Affichage==False)#equivalent a not(Affichage)
+            
             #v: pour verbose (afficher les details)
             elif event.key == pygame.K_v:
                 verbose = not(verbose)
@@ -1313,7 +1341,7 @@ while userExit == False:
                     print ("View surface is (",viewWidth,",",viewHeight,")")
     ##################FIN KEY COMMAND#########################################
     MouseObject(font)
-    if Affichage and treeList !=[] or burningTreeList != []:
+    if Affichage:
         MajScore(font, it)
     pygame.display.flip()
     
