@@ -522,8 +522,16 @@ class Ours(BasicAgent):
         BasicAgent.move2(self, getWorldWidth() // 2, getWorldHeight() // 2)
         self.manger = -1
     
+    def isBurnedBear(self):
+        if getObjectAt(self.x, self.y) == burningTreeId:
+            self.killAgent()  
+            return True 
+        return False 
+    
     def move(self):
-        
+        if self.isBurnedBear() == True :
+            return 
+
         if getAgentAt(self.x, self.y) == fishId:
                 self.eatFish()
         elif getObjectAt(self.x, self.y) == honeyId:
@@ -563,6 +571,8 @@ class Ours(BasicAgent):
         
     """
     def move2(self, xNew, yNew):
+        if self.isBurnedBear() == True :
+            return 
         success = False
   
         setAgentAt( self.x, self.y, noAgentId)
@@ -593,6 +603,9 @@ class Ours(BasicAgent):
     """
     
     def move3(self):
+        if self.isBurnedBear() == True :
+            return 
+
         if getAgentAt(self.x, self.y) == fishId:
                 self.eatFish()
         elif getObjectAt(self.x, self.y) == honeyId:
