@@ -229,7 +229,6 @@ def displayWelcomeMessage():
     print ("Verbose all       :",verbose)
     print ("Verbose fps       :",verboseFps)
     print ("Maximum fps       :",maxFps)
-    print ("Affichage         :",Affichage)
     print ("")
 
     print ("# Hotkeys: (づ￣ 3￣)づ")
@@ -332,8 +331,6 @@ def getSameKind(kind):
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ###
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ###
 ### Agents
-###
-###
 
 class BasicAgent:
     ident = 0
@@ -348,7 +345,8 @@ class BasicAgent:
             self.move2(x, y)
         self.energy = energy
         return
-
+   
+    #place aleatoirement l'agent sur le terrain
     def reset(self):
         self.x = randint(0,getWorldWidth()-1)
         self.y = randint(0,getWorldWidth()-1)
@@ -358,9 +356,7 @@ class BasicAgent:
         setAgentAt(self.x,self.y,self.type)
         return
 
-    def move(self):
-        pass 
-
+    #deplace l'agent a xNew, yNew en coordonné relatif
     def move2(self,xNew,yNew):
         success = False
         if getObjectAt( (self.x+xNew+worldWidth)%worldWidth , (self.y+yNew+worldHeight)%worldHeight ) == 0 and getAgentAt(self.x,self.y) != 0: 
@@ -385,6 +381,7 @@ class BasicAgent:
     def getType(self):
         return self.type
 
+    #fonction qui retourne les coordonée de l'agent de meme type dans son entourage de moore
     def reproduce(self):  
         for i in agentsInformation['agents']:
             for p in [-1, 0, 1]:
@@ -394,17 +391,21 @@ class BasicAgent:
                             return (self.x + p, self.y + q)
         return (None, None)
     
+    #fonction pour supprimer un agent
     def killAgent(self):
         setAgentAt(self.x,self.y,noAgentId)
         agentsInformation['agents'].remove(self)
         del self
         return 
 
+    #fonction qui permet de decrementer l'energie
     def loseEnergy(self):
         self.energy -= CONCENTRATION*getSameKind(self.type)
     
+    #augmente l'energie de x
     def setEnergy(self, x):
         self.energy = self.energy + x
+
 
 class Poisson(BasicAgent):
     fishEnergy = 30
@@ -414,16 +415,18 @@ class Poisson(BasicAgent):
     def __init__(self, imageId = 2, x = None, y = None):
         BasicAgent.__init__(self, imageId, x, y, Poisson.fishEnergy)
 
+    #fonction de deplacement selon un entourage de Von Newmann
     def move(self):
         xNew = self.x
         yNew = self.y
         attempt = 5
+        #on cherche les nouvelle coordonné
         if random() < 0.5:
             xNew = ( self.x + [-1,+1][randint(0,1)] + getWorldWidth() ) % getWorldWidth()
             while getTerrainAt(xNew,self.y) == 1:
                 xNew = ( self.x + [-1,+1][randint(0,1)] + getWorldWidth() ) % getWorldWidth()
                 attempt = attempt - 1
-                if attempt > 0:
+                if attempt < 0:
                     return 
             
         else:
@@ -431,23 +434,24 @@ class Poisson(BasicAgent):
             while (getTerrainAt(self.x,yNew) == 1):
                 yNew = ( self.y + [-1,+1][randint(0,1)] + getWorldHeight() ) % getWorldHeight()
                 attempt = attempt - 1
-                if attempt > 0:
+                if attempt < 0:
                     return
-        
+        #on place l'agent au nouvelle coordonné est on maj les sdd qui le contient
         if getObjectAt(xNew,yNew) in {waterId, cacaId} and getAgentAt(xNew,yNew) != fishId and getAgentAt(xNew, yNew) == noAgentId: #don't collide with object and an instance of same kind
-            setAgentAt(self.x,self.y,noAgentId)
+            setAgentAt(self.x,self.y,noAgentId)#efface son ancienne pos
             self.x = xNew
             self.y = yNew
-            setAgentAt(self.x,self.y,self.type)
+            setAgentAt(self.x,self.y,self.type)#cree sa nouvelle pos
             setFishPheromonesAt(self.x, self.y, 1)
         if verbose == True:
             print ("agent of type ",str(self.type),"located at (",self.x,",",self.y,")")
         return
 
+    #fonction qui bouge les proies selon leur pheromones
     def moveToMate(self):
         buffer = getMooreNeighborhood(self.x, self.y)
         max_pheromones = max(buffer.keys())
-        xNew, yNew = buffer[max_pheromones]
+        xNew, yNew = buffer[max_pheromones]#on suit les pheromones
         xNew = (xNew + getWorldWidth()) % getWorldWidth()
         yNew = (yNew + getWorldHeight()) % getWorldHeight()
 
@@ -461,6 +465,7 @@ class Poisson(BasicAgent):
             print ("agent of type ",str(self.type),"located at (",self.x,",",self.y,")")
         return
 
+    #fonction qui reproduit les poissons si ya des poissons dans l'entourage de moore 
     def reproduce(self):  
         xNew, yNew = BasicAgent.reproduce(self)
         if (xNew is not None and yNew is not None and Poisson.maxFish > getSameKind(self.type)) or getSameKind(self.type) < Poisson.minFish and random() < Poisson.pReprodFish:
@@ -471,6 +476,7 @@ class Poisson(BasicAgent):
                 print ("agent of type ",str(self.type),"reproduced at (",self.x,",",self.y,")")
         return
     
+    #fonction qui permet d'effacer les excrement sur la pos du l'objet
     def eatCaca(self):
         if (self.x, self.y) in shitList:
             shitList.remove((self.x, self.y))
@@ -489,25 +495,26 @@ class Ours(BasicAgent):
         super().__init__(imageId, x, y, Ours.bearEnergy)
         super().move2(getWorldWidth() // 2, getWorldHeight() // 2)
     
+    #fonction qui permet la superposition des ours et deplace selon un entourage de Von neumann et fait les action du l'agent
     def move(self):
+        #mange
         if getAgentAt(self.x, self.y) == fishId:
             self.eatFish()
         elif getObjectAt(self.x, self.y) == honeyId:
             self.eatHoney()
-
+        #deplace
         xNew = self.x
         yNew = self.y
         if random() < 0.5:
             xNew = ( self.x + [-1,+1][randint(0,1)] + getWorldWidth() ) % getWorldWidth()
         else:
             yNew = ( self.y + [-1,+1][randint(0,1)] + getWorldHeight() ) % getWorldHeight()
-        #can move anywhere
         setAgentAt(self.x,self.y,noAgentId)
         self.x = xNew
         self.y = yNew
         setAgentAt(self.x,self.y,self.type)
         self.loseEnergy()
-        
+        #pose d'excrement 
         if self.manger == 0:
             if getObjectAt(self.x, self.y) in {treeId,burnedTreeId}:
                 setObjectAt(self.x, self.y, cacaArbreId)
@@ -521,7 +528,7 @@ class Ours(BasicAgent):
             print ("agent of type ",str(self.type),"located at (",self.x,",",self.y,")")
         return
         
-    
+    #deplacement en coord relatif
     def move2(self, xNew, yNew):
         if getAgentAt(self.x, self.y) == fishId:
             self.eatFish()
@@ -551,14 +558,14 @@ class Ours(BasicAgent):
                 print ("agent of type ",str(self.type)," moved to (",self.x,",",self.y,")")
         return
     
-    
+    #fonction de deplacement aleatoire selon un entourage de moore
     def move3(self):
-        
+        #mange
         if getAgentAt(self.x, self.y) == fishId:
             self.eatFish()
         elif getObjectAt(self.x, self.y) == honeyId:
             self.eatHoney()
-
+        #bouge
         xNew = self.x
         yNew = self.y
         if random() < 0.5:
@@ -573,7 +580,7 @@ class Ours(BasicAgent):
         self.y = yNew
         setAgentAt(self.x,self.y,self.type)
         self.loseEnergy()
-        
+        #excrement
         if self.manger == 0:
             if getObjectAt(self.x, self.y) in {treeId,burnedTreeId}:
                 setObjectAt(self.x, self.y, cacaArbreId)
@@ -587,6 +594,7 @@ class Ours(BasicAgent):
             print ("agent of type ",str(self.type),"located at (",self.x,",",self.y,")")
         return
 
+    #fonction de reproduction
     def reproduce(self):  
         xNew, yNew = BasicAgent.reproduce(self)
         if xNew is not None and yNew is not None and Ours.maxBear > getSameKind(self.type)or getSameKind(self.type) < Ours.minBear and random() < Ours.pReprodBear:
@@ -596,6 +604,7 @@ class Ours(BasicAgent):
                 print ("agent of type ",str(self.type),"reproduced at (",self.x,",",self.y,")")
         return
     
+    #mange les poissons autour
     def eatFish(self):
         for p in [-1, 0, 1]:
             for q in [-1, 0, 1]:
@@ -609,7 +618,7 @@ class Ours(BasicAgent):
                         if verbose == True:
                             print ("agent of type ",str(self.type),"ate a fish at (",self.x,",",self.y,")")
 
-    
+    #mange le miel
     def eatHoney(self):
         for p in [-1, 0, 1]:
             for q in [-1, 0, 1]:
@@ -620,11 +629,14 @@ class Ours(BasicAgent):
                         if verbose == True:
                             print ("agent of type ",str(self.type),"ate honey at (",self.x,",",self.y,")")
     
+
     def getEnergy(self):
         print("Energie : ", self.energy)
         return
     
+    #donne les coordonné de la ressources la plus proche
     def nearestFood(self):
+        #miel
         honeyX, honeyY = honeyPos[0]
         dist1 = getDistance(honeyX, honeyY, self.x, self.y)
         for i in honeyPos:
@@ -634,7 +646,7 @@ class Ours(BasicAgent):
             if dist2 < dist1:
                 honeyX, honeyY = posX, posY 
         
-
+        #poisson
         fishX, fishY = 0, 0
         dist1 = getDistance(fishX, fishY, self.x, self.y)
         for i in agentsInformation['agents']:
@@ -646,6 +658,7 @@ class Ours(BasicAgent):
         
         return min((honeyX, honeyY), (fishX, fishY))
     
+    #bouge dans la direction de la ressource la plus proche
     def moveToNearestFood(self):
         X, Y = self.nearestFood()
         tmpX = X 
@@ -674,6 +687,7 @@ class Ours(BasicAgent):
 ### ### ### ### ### ### ### AJOUTS ### ### ### ### ### ### ###
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ###
 
+#ajoute des elements du terrain au coordoné donné
 def setCoord(x_offset, y_offset, terrain, hauteur):
     for x in range( len( terrain[0] ) ):
         for y in range( len( terrain ) ):
@@ -681,6 +695,7 @@ def setCoord(x_offset, y_offset, terrain, hauteur):
             setHeightAt( x+x_offset, y+y_offset, hauteur[x][y] )
             setObjectAt( x+x_offset, y+y_offset, -1 ) # add a virtual object: not displayed, but used to forbid agent(s) to come here.
 
+#ajoute des elements du terrain au coordoné donné mais version cumulative
 def setCoord2(x_offset, y_offset, terrain, hauteur):# version accumulative
     for x in range( len( terrain[0] ) ):
         for y in range( len( terrain ) ):
@@ -813,31 +828,32 @@ def multMatrix(M1,M2):
 def randCollePattern(offsetX,offsetY, listpattern) :
     patternTerrain,patternHauteur=listpattern[randint(0,len(listpattern)-1)] #on prend l'element et on defait le couple
 
-    #opelem gauss colone
+    #opelem gauss colone pour choisir l'orientation 
     randrotC=rotation[randint(0,1)] 
     patternTerrain,patternHauteur=multMatrix(patternTerrain,randrotC),multMatrix(patternHauteur,randrotC)
 
-    #opelem gauss ligne
+    #opelem gauss ligne pour choisir l'orientation
     randrotL=rotation[randint(0,1)] 
     patternTerrain,patternHauteur=multMatrix(randrotL,patternTerrain),multMatrix(randrotL,patternHauteur)
 
-    #on colle le pattern sur la map
+    #on colle le pattern sur la map au coordonné
     setCoord2(offsetX, offsetY,patternTerrain,patternHauteur)
     return
 
 def initWorld():
     global xAgent, yAgent
 
-    #on prend un pattern au hasard et on colle au milieux de la map
+    ##on prend un pattern au hasard et on colle au milieux de la map
     X=(worldHeight//2-1)
     Y=(worldWidth//2-1)
     for i in range(worldHeight//3): #c'est ici qu'on regle de ratio de terre
-        #on repete l'operation factoriel taille de la map pour avoir une terre pleine
-        #ile en forme de carre
+        ##on repete l'operation factoriel taille de la map pour avoir une terre pleine
+        ##ile en forme de carre
         [randCollePattern(  (X+randint((-i) ,(i)))%(worldHeight-(5+3))+3 ,(Y+randint((-i) ,(i)))%(worldWidth-(5+3))+3 , patternmap) for y in range(2*i)] 
-        #ile en forme d'etoile
-        #[randCollePattern(  (X+i*[1,-1,0][randint(0,2)]+randint((-3),(3)))%(worldHeight-(5+3))+3 ,(Y+i*[1,-1,0][randint(0,2)]+randint((-3),(3)))%(worldWidth-(5+3))+3 , patternmap) for y in range(i)] 
+        ##ile en forme d'etoile
+        ##[randCollePattern(  (X+i*[1,-1,0][randint(0,2)]+randint((-3),(3)))%(worldHeight-(5+3))+3 ,(Y+i*[1,-1,0][randint(0,2)]+randint((-3),(3)))%(worldWidth-(5+3))+3 , patternmap) for y in range(i)] 
 
+    #ca on la garder car c'est symbolique c'est le bout de terre et l'arbre qui ne partira jamais a moins qu'il soit recouvert
     x_offset = 4
     y_offset = 13
     for x in range( len( building2TerrainMap[0] ) ):
@@ -847,11 +863,13 @@ def initWorld():
             setObjectAt( x+x_offset, y+y_offset, -1 ) # add a virtual object: not displayed, but used to forbid agent(s) to come here.
     setObjectAt( x_offset+3, y_offset+4, 7 )
 
+    #initialisation agents
     for i in range(Poisson.minFish):
         agentsInformation['agents'].append(Poisson(fishId))
     for i in range(Ours.minBear):
         agentsInformation['agents'].append(Ours(bearId))
 
+    #initialisation arbre
     nbTrees =  math.ceil(CONCENTRATION*pourcentageArbre ) 
     #print("ARBRE:",nbTrees)
     for i in range(nbTrees):
@@ -863,6 +881,7 @@ def initWorld():
         setObjectAt(x,y,treeId)
         treeList.append((x, y))
 
+    #initialisation miel
     nbHoney = math.ceil(CONCENTRATION*pourcentageMiel)
     for i in range(nbHoney):
         x = randint(0,getWorldWidth()-1)
@@ -873,11 +892,7 @@ def initWorld():
         setObjectAt(x,y,honeyId)
         honeyPos.append((x, y))
 
-    
-    
-
-##
-
+#gere l'affichage et gere la fonction des vagues
 def stepWorld( it = 0 ):
     global xAgent, yAgent, xViewOffset, yViewOffset
 
@@ -923,6 +938,7 @@ def stepWorld( it = 0 ):
 
     return
 
+#fonction qui gère les mouvement des agents
 def stepAgents(it = 0):
     # move agent
     if it % (maxFps/10) == 0:
@@ -951,14 +967,8 @@ def stepAgents(it = 0):
 ### ### ### ### ### ### ### FIRE ### ### ### ### ### ### ### ###
 ### ### ### ### ### ### ### #### ### ### ### ### ### ### ### ###
 
+#fonction depart de feut sur un arbre au hasard
 def startFire():
-    """
-    x = randint(0,getWorldWidth()-1)
-    y = randint(0,getWorldHeight()-1)
-    while getTerrainAt(x,y) != grassId and getObjectAt(x,y,1) != treeId:
-        x = randint(0,getWorldWidth()-1)
-        y = randint(0,getWorldHeight()-1)
-    """
     if len(treeList) > 0:
         shuffle(treeList)
         x,y=treeList[0]
@@ -968,6 +978,7 @@ def startFire():
         burningTreeList.append((x, y))
         return x, y 
 
+#fonction qui fait un repar de deux ou on veut, avec moderation
 def startFire2(x, y):
     setObjectAt(x,y,noObjectId)
     setObjectAt(x,y,burningTreeId)
@@ -975,6 +986,7 @@ def startFire2(x, y):
     burningTreeList.append((x, y))
     return x, y 
 
+#fonction de propagation du feu
 def spreadFire(rayon = 2):
     moore = {i for i in range(-rayon,rayon+1)}
     copyTree = copy.deepcopy(treeList)
@@ -998,6 +1010,7 @@ def spreadFire(rayon = 2):
 ### ### ### ### ### ### COMPTEUR ### ### ### ### ### ### ### ##
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ###
 
+#focntion d'affichage dynamique
 def MajScore(font,it):
     a=getSameKind(bearId)
     b=getSameKind(fishId)
@@ -1010,10 +1023,12 @@ def MajScore(font,it):
     screen.blit(ScArbre,(0,40))
     csvappend(filename,[[it, a,b,c]])
 
+#affichage de fin
 def Fin(font):
     affiche = font.render(f"Game Over", True, (255, 255, 255))
     screen.blit(affiche, (((screenWidth-6*37)/2), 2*37))
 
+#pause le jeux 
 def Pause():
     pause=True
     
@@ -1037,6 +1052,8 @@ def Pause():
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ###
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ###
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ###
+
+#boucle du jeux ~ le main
 
 timestamp = datetime.datetime.now().timestamp()
 
