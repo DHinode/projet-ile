@@ -126,8 +126,8 @@ def loadImage(filename):
     return image
 
 tileType = [
-    loadImage('assets/basic111x128/platformerTile_05.png'), #water
-    loadImage('assets/basic111x128/voxelTile_55.png'), # grass
+    loadImage('assets/basic111x128/platformerTile_05M.png'), #water
+    loadImage('assets/basic111x128/voxelTileMESURE.png'), # grass
     loadImage('assets/basic111x128/platformerTile_33.png'), # brick
     loadImage('assets/basic111x128/abstractTile_12.png'), # blue grass (?)
     loadImage('assets/basic111x128/abstractTile_09.png'), # grey brock
@@ -1166,6 +1166,8 @@ def MouseObject(font):
 
     sfc = font.render(f"coord : ({xTile},{yTile})", True, (255, 255, 255))
     screen.blit(sfc, (0, 120))
+    scf2=font.render(f"souris : ({mouse_x},{mouse_y})", True, (255, 255, 255))
+    screen.blit(scf2,(0,140))
 
     if((0<=xTile and xTile<worldWidth) and (0<=yTile and yTile<worldHeight) ):    
             obj=getObjectAt(xTile,yTile,0)
