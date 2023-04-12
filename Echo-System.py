@@ -393,9 +393,11 @@ class BasicAgent:
         return (None, None)
     
     def killAgent(self):
-        setAgentAt(self.x,self.y,noAgentId)
-        agentsInformation['agents'].remove(self)
-        del self
+        if self in agentsInformation['agents'] :
+            setAgentAt(self.x,self.y,noAgentId)
+            agentsInformation['agents'].remove(self)
+            if verbose == True :
+                print("agent of type ",str(self.type),"locwas killedated at (",self.x,",",self.y,")")
         return 
 
     def loseEnergy(self):
