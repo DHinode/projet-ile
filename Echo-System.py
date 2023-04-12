@@ -77,7 +77,7 @@ objectMapLevels = 8 # number of levels for the objectMap. This determines how ma
 xViewOffset = 0
 yViewOffset = 0
 
-addNoise = 1
+addNoise = 0
 
 maxFps = 30 # set up maximum number of frames-per-second
 
@@ -108,7 +108,7 @@ pygame.display.set_caption('Echo-System')
 
 # spritesheet-specific -- as stored on the disk ==> !!! here, assume 128x111 with 64 pixels upper-surface !!!
 # Values will be updated *after* image loading and *before* display starts
-tileTotalWidth = 111  # width of tile image
+tileTotalWidth =111  # width of tile image
 tileTotalHeight = 128 # height of tile image
 tileVisibleHeight = 64 # height "visible" part of the image, i.e. top part without subterranean part
 
@@ -172,7 +172,7 @@ cacaArbreId = 5
 ###
 
 # re-scale reference image size -- must be done *after* loading sprites
-tileTotalWidth = tileTotalWidth * scaleMultiplier  # width of tile image, as stored in memory
+tileTotalWidth = tileTotalWidth* scaleMultiplier  # width of tile image, as stored in memory
 tileTotalHeight = tileTotalHeight * scaleMultiplier # height of tile image, as stored in memory
 tileVisibleHeight = tileVisibleHeight * scaleMultiplier # height "visible" part of the image, as stored in memory
 
@@ -413,7 +413,7 @@ class BasicAgent:
 
 class Poisson(BasicAgent):
     fishEnergy = 30
-    maxFish = round(CONCENTRATION*pourcentageArbre)//(3*size)
+    maxFish = 3#round(CONCENTRATION*pourcentageArbre)//(3*size)
     minFish = round(CONCENTRATION*0.008)
     def __init__(self, imageId = 2, x = None, y = None):
         BasicAgent.__init__(self, imageId, x, y, Poisson.fishEnergy)
@@ -514,7 +514,7 @@ class Poisson(BasicAgent):
 
 
 class Ours(BasicAgent):
-    maxBear = round(0.015*CONCENTRATION) 
+    maxBear = 5#round(0.015*CONCENTRATION) 
     minBear = 5
     bearEnergy = 15
     def __init__(self, imageId = 3, x = None, y = None):
@@ -879,8 +879,8 @@ def initWorld():
         #ile en forme d'etoile
         #[randCollePattern(  (X+i*[1,-1,0][randint(0,2)]+randint((-3),(3)))%(worldHeight-(5+3))+3 ,(Y+i*[1,-1,0][randint(0,2)]+randint((-3),(3)))%(worldWidth-(5+3))+3 , patternmap) for y in range(i)] 
 
-    x_offset = 4
-    y_offset = 13
+    x_offset = 10
+    y_offset = 0
     for x in range( len( building2TerrainMap[0] ) ):
         for y in range( len( building2TerrainMap ) ):
             setTerrainAt( x+x_offset, y+y_offset, building2TerrainMap[y][x] )
@@ -1078,6 +1078,62 @@ def spreadFire(rayon = 2):
 
     burningTreeList.clear()
     return newBurningTreeList
+
+def printObject(i, font):
+    if i==treeId:
+        sufc = font.render("Arbre", True, (255, 255, 255))
+        screen.blit(sufc, (0, 80))
+    elif i==honeyId:
+        sufc = font.render("miel", True, (255, 255, 255))
+        screen.blit(sufc, (0, 80))
+    elif i==cacaId:
+        sufc = font.render("caca", True, (255, 255, 255))
+        screen.blit(sufc, (0, 80))
+    elif i==cacaArbreId:
+        sufc = font.render("arbre polue", True, (255, 255, 255))
+        screen.blit(sufc, (0, 80))
+    elif i==burningTreeId:
+        sufc = font.render("Abre brulé", True, (255, 255, 255))
+        screen.blit(sufc, (0, 80))
+    else :
+        sufc = font.render("Rien", True, (255, 255, 255))
+        screen.blit(sufc, (0, 80))
+
+def get_selected_tile(mouse_x, mouse_y, xScreenOffset, yScreenOffset, tileTotalWidth, tileVisibleHeight, height):
+    mouse_x -= xScreenOffset
+    mouse_y -= yScreenOffset
+    s=48/40
+    s1=s
+    xTile = (( mouse_x*s1 + 2 * mouse_y)//2 ) // (tileTotalWidth+4)
+    yTile = ((2 * mouse_y -  mouse_x*s + height)//2 ) // tileVisibleHeight
+
+    return int(xTile*2), int(yTile )
+
+
+
+def MouseObject(font):
+    mouse_x,mouse_y=pygame.mouse.get_pos()
+    xTile,yTile=get_selected_tile(mouse_x, mouse_y,xScreenOffset,yScreenOffset,tileTotalWidth,tileVisibleHeight,0)
+
+    height = 1 * heightMultiplier
+    # xScreen = xScreenOffset + mouse_x * tileTotalWidth / 2 - mouse_y * tileTotalWidth / 2
+    # yScreen = yScreenOffset + mouse_y * tileVisibleHeight / 2 + mouse_x * tileVisibleHeight / 2 - height
+    # xObjectWidth=int(tileTotalWidth*scaleMultiplier)
+    # yObjectHeiht=int(tileTotalHeight*scaleMultiplier)
+    #image = pygame.transform.scale(image, (int(tileTotalWidth*scaleMultiplier), int(tileTotalHeight*scaleMultiplier)))
+    #screen.blit( objectType[ getObjectAt( xTile , yTile, level) ] , (xScreen, yScreen - heightMultiplier*(level+1) ))
+    #(xScreen, yScreen - heightMultiplier*(level+1)
+
+    sfc = font.render(f"coord : ({xTile},{yTile})", True, (255, 255, 255))
+    screen.blit(sfc, (0, 120))
+
+    if((0<=xTile and xTile<worldWidth) and (0<=yTile and yTile<worldHeight) ):    
+            obj=getObjectAt(xTile,yTile,0)
+            printObject(obj,font)
+    
+        
+
+
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ###
 ### ### ### ### ### ### COMPTEUR ### ### ### ### ### ### ### ##
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ###
@@ -1243,6 +1299,7 @@ while userExit == False:
                 if verbose:
                     print ("View surface is (",viewWidth,",",viewHeight,")")
     ##################FIN KEY COMMAND#########################################
+    MouseObject(font)
     if Affichage and treeList !=[] or burningTreeList != []:
         MajScore(font, it)
     pygame.display.flip()
