@@ -53,7 +53,7 @@ versionTag = "2023-03-19_3h03"
 # display screen dimensions
 screenWidth = 930 #930
 screenHeight = 640 #640
-size=1 #valeur compris entre 1,2
+size=2 #valeur compris entre 1,2
 # world dimensions (ie. nb of cells in total)
 worldWidth = 32*size
 worldHeight = 32*size
@@ -125,6 +125,11 @@ def loadImage(filename):
     image = pygame.transform.scale(image, (int(tileTotalWidth*scaleMultiplier), int(tileTotalHeight*scaleMultiplier)))
     return image
 
+def loadImage2(filename,x,y):
+    image = pygame.image.load(filename).convert_alpha()
+    image = pygame.transform.scale(image, (int(x), int(y)))
+    return image
+
 tileType = [
     loadImage('assets/basic111x128/platformerTile_05M.png'), #water
     loadImage('assets/basic111x128/voxelTileMESURE.png'), # grass
@@ -151,8 +156,20 @@ agentType = [
     loadImage('assets/basic111x128/invader_ret.png'), # invader
     loadImage('assets/craftpix/Icons_04.png'), #fish
     loadImage('assets/other/ours.png'), #ours
-    loadImage('assets/other/ourson.png') #ourson haribo
+    loadImage('assets/other/ourson.png'), #ourson haribo
+    loadImage('assets/basic111x128/cursor.png'), # invader
 ]
+#cursor
+cursor_x,cursor_y=(0,0)
+#personnage
+characterType=[
+    loadImage2('character/character.png',32*2.5,32*2.5),
+    loadImage2('character/cenerver.png',32*2.5,32*2.5),
+    loadImage2('character/ctriste.png',32*2.5,32*2.5)
+]
+character_width, character_height = characterType[0].get_size()
+character_speed=0
+character_x,character_y=(0,0)
 
 noObjectId = noAgentId = 0
 waterId = 0
@@ -164,6 +181,7 @@ honeyId = 4
 invaderId = 1
 fishId = 2
 bearId = 3
+cursorID=5
 blockId = 2
 cacaId = 8
 cacaArbreId = 5
@@ -418,7 +436,7 @@ class BasicAgent:
 
 class Poisson(BasicAgent):
     fishEnergy = 30
-    maxFish = 3#round(CONCENTRATION*pourcentageArbre)//(3*size)
+    maxFish = round(CONCENTRATION*pourcentageArbre)//(3*size)
     minFish = round(CONCENTRATION*0.008)
     pReprodFish = 0.0005 
     def __init__(self, imageId = 2, x = None, y = None):
@@ -522,7 +540,7 @@ class Poisson(BasicAgent):
 
 
 class Ours(BasicAgent):
-    maxBear = round(0.015*CONCENTRATION) 
+    maxBear = round(0.030*CONCENTRATION) 
     minBear = 5
     bearEnergy = 15
     pReprodBear = 0.5
@@ -1009,7 +1027,9 @@ def stepWorld( it = 0 ):
                 if getObjectAt( xTile , yTile , level)  > 0: # object on terrain?
                     screen.blit( objectType[ getObjectAt( xTile , yTile, level) ] , (xScreen, yScreen - heightMultiplier*(level+1) ))
 
-            if getAgentAt( xTile, yTile ) != 0: # agent on terrain?
+            if getAgentAt( xTile, yTile ) ==cursorID: # agent on terrain?#ici
+                screen.blit( agentType[ getAgentAt( xTile, yTile ) ] , (xScreen, yScreen  ))
+            elif getAgentAt( xTile, yTile ) != 0: # agent on terrain?
                 screen.blit( agentType[ getAgentAt( xTile, yTile ) ] , (xScreen, yScreen - heightMultiplier ))
 
     return
@@ -1146,14 +1166,16 @@ def get_selected_tile(mouse_x, mouse_y, xScreenOffset, yScreenOffset, tileTotalW
     mouse_y -= yScreenOffset
     s=48/40
     s1=s
-    xTile = (( mouse_x*s1 + 2 * mouse_y)//2 ) // (tileTotalWidth+4)
+    xTile = (( mouse_x*s1 + 2 * mouse_y) ) // (tileTotalWidth+4)
     yTile = ((2 * mouse_y -  mouse_x*s + height)//2 ) // tileVisibleHeight
 
-    return int(xTile*2), int(yTile )
+    return (int(xTile-1)+xViewOffset),( int(yTile )+yViewOffset)
 
 
 
 def MouseObject(font):
+    global cursor_x
+    global cursor_y
     mouse_x,mouse_y=pygame.mouse.get_pos()
     xTile,yTile=get_selected_tile(mouse_x, mouse_y,xScreenOffset,yScreenOffset,tileTotalWidth,tileVisibleHeight,0)
 
@@ -1166,15 +1188,47 @@ def MouseObject(font):
     #screen.blit( objectType[ getObjectAt( xTile , yTile, level) ] , (xScreen, yScreen - heightMultiplier*(level+1) ))
     #(xScreen, yScreen - heightMultiplier*(level+1)
 
-    sfc = font.render(f"coord : ({xTile},{yTile})", True, (255, 255, 255))
+    sfc = font.render(f"cursor coord : ({xTile},{yTile})", True, (255, 255, 255))
     screen.blit(sfc, (0, 120))
-    scf2=font.render(f"souris : ({mouse_x},{mouse_y})", True, (255, 255, 255))
+    scf2=font.render(f"Offset : ({xScreenOffset},{yViewOffset})", True, (255, 255, 255))
     screen.blit(scf2,(0,140))
+    scf3=font.render(f"showing map size : ({viewHeight}x{yViewOffset})", True, (255, 255, 255))
+    screen.blit(scf3,(0,160))
 
-    if((0<=xTile and xTile<worldWidth) and (0<=yTile and yTile<worldHeight) ):    
-            obj=getObjectAt(xTile,yTile,0)
-            printObject(obj,font)
-    
+    #permet de voir la position des objects
+    if((0<=xTile and xTile<worldWidth) and (0<=yTile and yTile<worldHeight) ): 
+        setAgentAt(cursor_x,cursor_y,noAgentId)
+        cursor_x=xTile
+        cursor_y=yTile
+        setAgentAt(cursor_x,cursor_y,cursorID)
+
+            #obj=getObjectAt(xTile,yTile,0)
+            #printObject(obj,font)
+
+def mouseAction(cursor_x,cursor_y):
+    if getTerrainAt(cursor_x, cursor_y)==waterId:
+            if (cursor_x, cursor_y) in shitList:
+                shitList.remove((cursor_x, cursor_y))
+                setObjectAt(cursor_x, cursor_y, noObjectId)
+    if getTerrainAt(cursor_x, cursor_y)==grassId:
+        if (cursor_x, cursor_y) in shitList:
+            shitList.remove((cursor_x, cursor_y))
+            setObjectAt(cursor_x, cursor_y, noObjectId)
+            setObjectAt(cursor_x, cursor_y,treeId)
+            treeList.append((cursor_x,cursor_y))
+
+    if (cursor_x, cursor_y) in burningTreeList:
+        burningTreeList.remove((cursor_x, cursor_y))
+        setObjectAt(cursor_x, cursor_y, noObjectId)
+        setObjectAt(cursor_x, cursor_y,treeId)#ca devient de meilleur arbre car engrais
+        treeList.append((cursor_x,cursor_y))
+
+    if (cursor_x, cursor_y) in shitTreeList:
+        shitTreeList.remove((cursor_x, cursor_y))
+        setObjectAt(cursor_x, cursor_y, noObjectId)
+        setObjectAt(cursor_x, cursor_y,7)#ca devient de meilleur arbre car engrais
+        treeList.append((cursor_x,cursor_y))
+
         
 
 
@@ -1202,6 +1256,8 @@ def Pause():
     pause=True
     
     while pause==True:
+        pygame.draw.rect(screen, (0,0,0), pygame.Rect(0, 120, 37*5, 150))
+        MouseObject(font)
         for event in pygame.event.get():
             #quitte la simu quand on veut
             if event.type == QUIT:
@@ -1215,11 +1271,12 @@ def Pause():
                 #barra space: pour dépause
                 if event.key == K_SPACE:
                     pause=False
+        pygame.display.flip()
 
 
 
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ###
-### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ###
+### ### ### ### ### boucle du jeux  ### ### ### ### ### ### ###
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ###
 
 timestamp = datetime.datetime.now().timestamp()
@@ -1258,7 +1315,7 @@ while userExit == False:
         startFire()
     if(it%150==0):
         burningTreeList =spreadFire()
-
+    
     ####################Key COMMAND######################
     # continuous stroke
     keys = pygame.key.get_pressed()
@@ -1318,7 +1375,7 @@ while userExit == False:
                 if verbose:
                     print("View at (",xViewOffset ,",",yViewOffset,")")
             elif event.key == pygame.K_RIGHT and pygame.key.get_mods() & pygame.KMOD_SHIFT and xViewOffset + viewWidth < getWorldWidth() :
-                xViewOffsevt = (xViewOffset + 1 ) % getWorldWidth()
+                xViewOffset = (xViewOffset + 1 ) % getWorldWidth()
                 if verbose:
                     print("View at (",xViewOffset ,",",yViewOffset,")")
             elif event.key == pygame.K_DOWN and pygame.key.get_mods() & pygame.KMOD_SHIFT and yViewOffset + viewHeight < getWorldHeight():
@@ -1343,7 +1400,28 @@ while userExit == False:
                     viewHeight = viewHeight + 1
                 if verbose:
                     print ("View surface is (",viewWidth,",",viewHeight,")")
+        
     ##################FIN KEY COMMAND#########################################
+    #character
+    mouse_x, mouse_y = pygame.mouse.get_pos()
+    cdistance = math.sqrt((mouse_x - character_x) ** 2 + (mouse_y - character_y) ** 2) 
+    if it==0: # permet d'eviter une erreur
+        speed_x =1
+        speed_y =1
+    else:
+        speed_x = cdistance / 11 * (mouse_x - character_x) / cdistance
+        speed_y = cdistance / 11 * (mouse_y - character_y) / cdistance
+    character_x += speed_x
+    character_y += speed_y
+    if pygame.mouse.get_pressed()[0]:#if event.type == MOUSEBUTTONDOWN:
+        cimage=characterType[1]
+        mouseAction(cursor_x,cursor_y)
+    else:
+        cimage=characterType[2]
+        if cdistance<32 and cdistance>-32:
+            cimage=characterType[0]
+    screen.blit(cimage, (character_x - character_width / 2, character_y - character_height / 2))
+
     MouseObject(font)
     if Affichage:
         MajScore(font, it)

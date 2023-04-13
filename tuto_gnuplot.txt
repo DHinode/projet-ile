@@ -29,11 +29,12 @@ Pour donner des titre au axes et graphique:
     set ylabel "Axe Y"
 
 Dans notre cas:
-set terminal png
-set output "Graphe1.png"
-set title "Evolution des ours, poissons, arbre au cours du temps"
-set xlabel "Temps en iteration (it)"
-set xlabel "Population"
+set terminal png ;
+set datafile separator "," ;
+set output "Graphe1.png" ;
+set title "Evolution des ours, poissons, arbre au cours du temps";
+set xlabel "Temps en iteration (it)";
+set ylabel "Population";
 plot "eggs.csv" using 1:2 with lines title "Ours","eggs.csv" using 1:3 with lines title "Poisson","eggs.csv" using 1:4 with lines title "Arbre"
 
 #pour de nouveau graph il suffit de mettre un nouveau output

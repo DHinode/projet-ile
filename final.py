@@ -53,7 +53,7 @@ versionTag = "2023-03-19_3h03"
 # display screen dimensions
 screenWidth = 930 #930
 screenHeight = 640 #640
-size=1 #valeur compris entre 1,2
+size=2 #valeur compris entre 1,2
 # world dimensions (ie. nb of cells in total)
 worldWidth = 32*size
 worldHeight = 32*size
@@ -108,7 +108,7 @@ pygame.display.set_caption('Echo-System')
 
 # spritesheet-specific -- as stored on the disk ==> !!! here, assume 128x111 with 64 pixels upper-surface !!!
 # Values will be updated *after* image loading and *before* display starts
-tileTotalWidth = 111  # width of tile image
+tileTotalWidth =111  # width of tile image
 tileTotalHeight = 128 # height of tile image
 tileVisibleHeight = 64 # height "visible" part of the image, i.e. top part without subterranean part
 
@@ -125,9 +125,14 @@ def loadImage(filename):
     image = pygame.transform.scale(image, (int(tileTotalWidth*scaleMultiplier), int(tileTotalHeight*scaleMultiplier)))
     return image
 
+def loadImage2(filename,x,y):
+    image = pygame.image.load(filename).convert_alpha()
+    image = pygame.transform.scale(image, (int(x), int(y)))
+    return image
+
 tileType = [
-    loadImage('assets/basic111x128/platformerTile_05.png'), #water
-    loadImage('assets/basic111x128/voxelTile_55.png'), # grass
+    loadImage('assets/basic111x128/platformerTile_05M.png'), #water
+    loadImage('assets/basic111x128/voxelTileMESURE.png'), # grass
     loadImage('assets/basic111x128/platformerTile_33.png'), # brick
     loadImage('assets/basic111x128/abstractTile_12.png'), # blue grass (?)
     loadImage('assets/basic111x128/abstractTile_09.png'), # grey brock
@@ -151,8 +156,20 @@ agentType = [
     loadImage('assets/basic111x128/invader_ret.png'), # invader
     loadImage('assets/craftpix/Icons_04.png'), #fish
     loadImage('assets/other/ours.png'), #ours
-    loadImage('assets/other/ourson.png') #ourson haribo
+    loadImage('assets/other/ourson.png'), #ourson haribo
+    loadImage('assets/basic111x128/cursor.png'), # invader
 ]
+#cursor
+cursor_x,cursor_y=(0,0)
+#personnage
+characterType=[
+    loadImage2('character/character.png',32*2.5,32*2.5),
+    loadImage2('character/cenerver.png',32*2.5,32*2.5),
+    loadImage2('character/ctriste.png',32*2.5,32*2.5)
+]
+character_width, character_height = characterType[0].get_size()
+character_speed=0
+character_x,character_y=(0,0)
 
 noObjectId = noAgentId = 0
 waterId = 0
@@ -164,6 +181,7 @@ honeyId = 4
 invaderId = 1
 fishId = 2
 bearId = 3
+cursorID=5
 blockId = 2
 cacaId = 8
 cacaArbreId = 5
@@ -172,7 +190,7 @@ cacaArbreId = 5
 ###
 
 # re-scale reference image size -- must be done *after* loading sprites
-tileTotalWidth = tileTotalWidth * scaleMultiplier  # width of tile image, as stored in memory
+tileTotalWidth = tileTotalWidth* scaleMultiplier  # width of tile image, as stored in memory
 tileTotalHeight = tileTotalHeight * scaleMultiplier # height of tile image, as stored in memory
 tileVisibleHeight = tileVisibleHeight * scaleMultiplier # height "visible" part of the image, as stored in memory
 
@@ -212,39 +230,35 @@ shitTreeList = []
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ###
 
 
-def displayWelcomeMessage():
-
-    print ("")
-    print ("=-= =-= =-= =-= =-= =-= =-= =-= =-= =-= =-= =-= =-=")
-    print ("=-=         Echo-System                         =-=")
-    print ("=-=         LU2IN013                            =-=") 
-    print ("=-=                                             =-=") 
-    print ("=-= =-= =-= =-= =-= =-= =-= =-= =-= =-= =-= =-= =-=")
-    print (">> v.",versionTag)
-    print ("")
-
-    print ("Screen resolution : (",screenWidth,",",screenHeight,")")
-    print ("World surface     : (",worldWidth,",",worldHeight,")")
-    print ("View surface      : (",viewWidth,",",viewHeight,")")
-    print ("Verbose all       :",verbose)
-    print ("Verbose fps       :",verboseFps)
-    print ("Maximum fps       :",maxFps)
-    print ("")
-
-    print ("# Hotkeys: (づ￣ 3￣)づ")
-    print ("\tcursor keys : move around (use shift for tile-by-tile move)")
-    print ("\tv           : verbose mode")
-    print ("\tf           : display frames-per-second")
-    print ("\to           : decrease view surface")
-    print ("\tShift+o     : increase view surface")
-    print ("\tESC         : quit")
-    print ("\tshift+n     : change wave mode")
-    print ("\ts           : take screenshot")
-    print ("\tshift+a     : dyanmic statistic")
+def displayWelcomeMessage():	
+    print ("")	
+    print ("=-= =-= =-= =-= =-= =-= =-= =-= =-= =-= =-= =-= =-=")	
+    print ("=-=         Echo-System                         =-=")	
+    print ("=-=         LU2IN013                            =-=") 	
+    print ("=-=                                             =-=") 	
+    print ("=-= =-= =-= =-= =-= =-= =-= =-= =-= =-= =-= =-= =-=")	
+    print (">> v.",versionTag)	
+    print ("")	
+    print ("Screen resolution : (",screenWidth,",",screenHeight,")")	
+    print ("World surface     : (",worldWidth,",",worldHeight,")")	
+    print ("View surface      : (",viewWidth,",",viewHeight,")")	
+    print ("Verbose all       :",verbose)	
+    print ("Verbose fps       :",verboseFps)	
+    print ("Maximum fps       :",maxFps)	
+    print ("")	
+    print ("# Hotkeys: (づ￣ 3￣)づ")	
+    print ("\tcursor keys : move around (use shift for tile-by-tile move)")	
+    print ("\tv           : verbose mode")	
+    print ("\tf           : display frames-per-second")	
+    print ("\to           : decrease view surface")	
+    print ("\tShift+o     : increase view surface")	
+    print ("\tESC         : quit")	
+    print ("\tshift+n     : change wave mode")	
+    print ("\ts           : take screenshot")	
+    print ("\tshift+a     : dyanmic statistic")	
     print ("\tspace bar   : pause")
+    print ("\tclick mouse   : action")	
     print ("")
-
-    return
 
 def getWorldWidth():
     return worldWidth
@@ -331,6 +345,8 @@ def getSameKind(kind):
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ###
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ###
 ### Agents
+###
+###
 
 class BasicAgent:
     ident = 0
@@ -345,7 +361,7 @@ class BasicAgent:
             self.move2(x, y)
         self.energy = energy
         return
-   
+       	
     #place aleatoirement l'agent sur le terrain
     def reset(self):
         self.x = randint(0,getWorldWidth()-1)
@@ -355,7 +371,7 @@ class BasicAgent:
             self.y = randint(0,getWorldHeight()-1)
         setAgentAt(self.x,self.y,self.type)
         return
-
+	
     #deplace l'agent a xNew, yNew en coordonné relatif
     def move2(self,xNew,yNew):
         success = False
@@ -380,7 +396,7 @@ class BasicAgent:
 
     def getType(self):
         return self.type
-
+ 	
     #fonction qui retourne les coordonée de l'agent de meme type dans son entourage de moore
     def reproduce(self):  
         for i in agentsInformation['agents']:
@@ -388,14 +404,17 @@ class BasicAgent:
                 for q in [-1, 0, 1]:
                     if i != self and i.type == self.type:
                         if (self.x + p, self.y + q) == (i.x, i.y):
-                            return (self.x + p, self.y + q)
+                            if self.energy > 0:
+                                return (self.x + p, self.y + q)
         return (None, None)
     
     #fonction pour supprimer un agent
     def killAgent(self):
-        setAgentAt(self.x,self.y,noAgentId)
-        agentsInformation['agents'].remove(self)
-        del self
+        if self in agentsInformation['agents'] :
+            setAgentAt(self.x,self.y,noAgentId)
+            agentsInformation['agents'].remove(self)
+            if verbose == True :
+                print("agent of type ",str(self.type),"loc was killedated at (",self.x,",",self.y,")")
         return 
 
     #fonction qui permet de decrementer l'energie
@@ -404,24 +423,24 @@ class BasicAgent:
     
     #augmente l'energie de x
     def setEnergy(self, x):
-        self.energy = self.energy + x
+        self.energy = self.energy + x 
 
 
 class Poisson(BasicAgent):
     fishEnergy = 30
     maxFish = round(CONCENTRATION*pourcentageArbre)//(3*size)
     minFish = round(CONCENTRATION*0.008)
-    pReprodFish = 0.0005
+    pReprodFish = 0.0005 
     def __init__(self, imageId = 2, x = None, y = None):
         BasicAgent.__init__(self, imageId, x, y, Poisson.fishEnergy)
 
-    #fonction de deplacement selon un entourage de Von Newmann
+    #fonction de deplacement selon un entourage de Von Neumann
     def move(self):
         xNew = self.x
         yNew = self.y
         attempt = 5
-        #on cherche les nouvelle coordonné
-        if random() < 0.5:
+        #On selectionne une nouvelle coord
+        if random() < 0.6:
             xNew = ( self.x + [-1,+1][randint(0,1)] + getWorldWidth() ) % getWorldWidth()
             while getTerrainAt(xNew,self.y) == 1:
                 xNew = ( self.x + [-1,+1][randint(0,1)] + getWorldWidth() ) % getWorldWidth()
@@ -438,10 +457,10 @@ class Poisson(BasicAgent):
                     return
         #on place l'agent au nouvelle coordonné est on maj les sdd qui le contient
         if getObjectAt(xNew,yNew) in {waterId, cacaId} and getAgentAt(xNew,yNew) != fishId and getAgentAt(xNew, yNew) == noAgentId: #don't collide with object and an instance of same kind
-            setAgentAt(self.x,self.y,noAgentId)#efface son ancienne pos
+            setAgentAt(self.x,self.y,noAgentId)#efface l'ancienne pos
             self.x = xNew
             self.y = yNew
-            setAgentAt(self.x,self.y,self.type)#cree sa nouvelle pos
+            setAgentAt(self.x,self.y,self.type)#cree la nouvelle pos
             setFishPheromonesAt(self.x, self.y, 1)
         if verbose == True:
             print ("agent of type ",str(self.type),"located at (",self.x,",",self.y,")")
@@ -451,11 +470,11 @@ class Poisson(BasicAgent):
     def moveToMate(self):
         buffer = getMooreNeighborhood(self.x, self.y)
         max_pheromones = max(buffer.keys())
-        xNew, yNew = buffer[max_pheromones]#on suit les pheromones
+        xNew, yNew = buffer[max_pheromones] #on suit les pheronmones
         xNew = (xNew + getWorldWidth()) % getWorldWidth()
         yNew = (yNew + getWorldHeight()) % getWorldHeight()
 
-        if getObjectAt(xNew,yNew) in {waterId, cacaId} and getTerrainAt(xNew,yNew) != 1 and getAgentAt(xNew, yNew) == noAgentId: # dont move if collide with object or is on land
+        if getObjectAt(xNew,yNew) in {waterId, cacaId} and getTerrainAt(xNew,yNew) != 1 and getAgentAt(xNew, yNew) == noAgentId and getAgentAt(xNew,yNew) != fishId: # dont move if collide with object or is on land
             setAgentAt(self.x,self.y,noAgentId)
             self.x = xNew
             self.y = yNew
@@ -482,11 +501,11 @@ class Poisson(BasicAgent):
             shitList.remove((self.x, self.y))
             setObjectAt(self.x, self.y, noObjectId)
             if verbose == True:
-                print ("agent of type ",str(self.type),"ate at (",self.x,",",self.y,")")
+                print ("agent of type ",str(self.type),"ate at (",self.x,",",self.y,")") 
 
 
 class Ours(BasicAgent):
-    maxBear = round(0.015*CONCENTRATION) 
+    maxBear = round(0.030*CONCENTRATION) 
     minBear = 5
     bearEnergy = 15
     pReprodBear = 0.5
@@ -495,11 +514,19 @@ class Ours(BasicAgent):
         super().__init__(imageId, x, y, Ours.bearEnergy)
         super().move2(getWorldWidth() // 2, getWorldHeight() // 2)
     
-    #fonction qui permet la superposition des ours et deplace selon un entourage de Von neumann et fait les action du l'agent
+    def isBurnedBear(self):
+        if getObjectAt(self.x, self.y) == burningTreeId:
+            self.killAgent()  
+            return True 
+        return False 
+    
+    #fonction qui permet la superposition des ours et les deplace selon un entourage de Von neumann et fait les action du l'agent
     def move(self):
+        if self.isBurnedBear() == True :
+            return 
         #mange
         if getAgentAt(self.x, self.y) == fishId:
-            self.eatFish()
+                self.eatFish()
         elif getObjectAt(self.x, self.y) == honeyId:
             self.eatHoney()
         #deplace
@@ -509,12 +536,14 @@ class Ours(BasicAgent):
             xNew = ( self.x + [-1,+1][randint(0,1)] + getWorldWidth() ) % getWorldWidth()
         else:
             yNew = ( self.y + [-1,+1][randint(0,1)] + getWorldHeight() ) % getWorldHeight()
-        setAgentAt(self.x,self.y,noAgentId)
-        self.x = xNew
-        self.y = yNew
-        setAgentAt(self.x,self.y,self.type)
-        self.loseEnergy()
-        #pose d'excrement 
+        #can move anywhere appart from its own kind
+        if getAgentAt(xNew, yNew) != bearId:
+            setAgentAt(self.x,self.y,noAgentId)
+            self.x = xNew
+            self.y = yNew
+            setAgentAt(self.x,self.y,self.type)
+            self.loseEnergy()
+        #depose le caca
         if self.manger == 0:
             if getObjectAt(self.x, self.y) in {treeId,burnedTreeId}:
                 setObjectAt(self.x, self.y, cacaArbreId)
@@ -523,25 +552,30 @@ class Ours(BasicAgent):
                 setObjectAt(self.x, self.y, cacaId)
                 shitList.append((self.x, self.y))
             if verbose == True:
-                print ("agent of type ",str(self.type),"took a shit at (",self.x,",",self.y,")")
+                print ("agent of type ",str(self.type),"took a shit at (",self.x,",",self.y,")") 
         if verbose == True:
             print ("agent of type ",str(self.type),"located at (",self.x,",",self.y,")")
         return
-        
-    #deplacement en coord relatif
+    
+    #deplace l'agent a xNew, yNew en coordonné relatif    
     def move2(self, xNew, yNew):
+        if self.isBurnedBear() == True :
+            return 
+
         if getAgentAt(self.x, self.y) == fishId:
-            self.eatFish()
+                self.eatFish()
         elif getObjectAt(self.x, self.y) == honeyId:
             self.eatHoney()
-        success = False
-  
-        setAgentAt( self.x, self.y, noAgentId)
-        self.x = ( self.x + xNew + worldWidth ) % worldWidth
-        self.y = ( self.y + yNew + worldHeight ) % worldHeight
-        setAgentAt( self.x, self.y, self.type)
-        success = True
 
+        success = False
+
+        #can move anywhere appart from its own kind
+        if getAgentAt(xNew, yNew) != bearId:
+            setAgentAt( self.x, self.y, noAgentId)
+            self.x = ( self.x + xNew + worldWidth ) % worldWidth
+            self.y = ( self.y + yNew + worldHeight ) % worldHeight
+            setAgentAt( self.x, self.y, self.type)
+            success = True
         if self.manger == 0:
             if getObjectAt(self.x, self.y) in {treeId,burnedTreeId}:
                 setObjectAt(self.x, self.y, cacaArbreId)
@@ -560,12 +594,14 @@ class Ours(BasicAgent):
     
     #fonction de deplacement aleatoire selon un entourage de moore
     def move3(self):
-        #mange
+        if self.isBurnedBear() == True :
+            return 
+
         if getAgentAt(self.x, self.y) == fishId:
-            self.eatFish()
+                self.eatFish()
         elif getObjectAt(self.x, self.y) == honeyId:
             self.eatHoney()
-        #bouge
+
         xNew = self.x
         yNew = self.y
         if random() < 0.5:
@@ -574,13 +610,14 @@ class Ours(BasicAgent):
             self.dirY = [-1, 0, +1][randint(0,2)]
         xNew = ( self.x + self.dirX + getWorldWidth() ) % getWorldWidth()
         yNew = ( self.y + self.dirY + getWorldHeight() ) % getWorldHeight()
-        #can move anywhere
-        setAgentAt(self.x,self.y,noAgentId)
-        self.x = xNew
-        self.y = yNew
-        setAgentAt(self.x,self.y,self.type)
-        self.loseEnergy()
-        #excrement
+        #can move anywhere appart from its own kind
+        if getAgentAt(xNew, yNew) != bearId:
+            setAgentAt(self.x,self.y,noAgentId)
+            self.x = xNew
+            self.y = yNew
+            setAgentAt(self.x,self.y,self.type)
+            self.loseEnergy()
+
         if self.manger == 0:
             if getObjectAt(self.x, self.y) in {treeId,burnedTreeId}:
                 setObjectAt(self.x, self.y, cacaArbreId)
@@ -590,11 +627,12 @@ class Ours(BasicAgent):
                 shitList.append((self.x, self.y))
             if verbose == True:
                 print ("agent of type ",str(self.type),"took a shit at (",self.x,",",self.y,")")
+
         if verbose == True:
             print ("agent of type ",str(self.type),"located at (",self.x,",",self.y,")")
         return
 
-    #fonction de reproduction
+    #fonction de reprodution
     def reproduce(self):  
         xNew, yNew = BasicAgent.reproduce(self)
         if xNew is not None and yNew is not None and Ours.maxBear > getSameKind(self.type)or getSameKind(self.type) < Ours.minBear and random() < Ours.pReprodBear:
@@ -604,7 +642,7 @@ class Ours(BasicAgent):
                 print ("agent of type ",str(self.type),"reproduced at (",self.x,",",self.y,")")
         return
     
-    #mange les poissons autour
+    #fonction permet au ours de tuer des poissons
     def eatFish(self):
         for p in [-1, 0, 1]:
             for q in [-1, 0, 1]:
@@ -616,9 +654,9 @@ class Ours(BasicAgent):
                         if self.manger < 0:
                             self.manger = 10
                         if verbose == True:
-                            print ("agent of type ",str(self.type),"ate a fish at (",self.x,",",self.y,")")
+                            print ("agent of type ",str(self.type),"ate a fish at (",self.x,",",self.y,")") 
 
-    #mange le miel
+    #fonction permet de manger le miel
     def eatHoney(self):
         for p in [-1, 0, 1]:
             for q in [-1, 0, 1]:
@@ -627,16 +665,14 @@ class Ours(BasicAgent):
                         if self.manger < 0:
                             self.manger = 10
                         if verbose == True:
-                            print ("agent of type ",str(self.type),"ate honey at (",self.x,",",self.y,")")
+                            print ("agent of type ",str(self.type),"ate honey at (",self.x,",",self.y,")") 
     
-
     def getEnergy(self):
         print("Energie : ", self.energy)
         return
     
     #donne les coordonné de la ressources la plus proche
     def nearestFood(self):
-        #miel
         honeyX, honeyY = honeyPos[0]
         dist1 = getDistance(honeyX, honeyY, self.x, self.y)
         for i in honeyPos:
@@ -646,7 +682,7 @@ class Ours(BasicAgent):
             if dist2 < dist1:
                 honeyX, honeyY = posX, posY 
         
-        #poisson
+
         fishX, fishY = 0, 0
         dist1 = getDistance(fishX, fishY, self.x, self.y)
         for i in agentsInformation['agents']:
@@ -661,8 +697,8 @@ class Ours(BasicAgent):
     #bouge dans la direction de la ressource la plus proche
     def moveToNearestFood(self):
         X, Y = self.nearestFood()
-        tmpX = X 
-        tmpY = Y  
+        tmpX = X #- self.x
+        tmpY = Y #- self.y 
         if tmpX > 0:
             if tmpY > 0:
                 self.move2(1, 1)
@@ -681,13 +717,13 @@ class Ours(BasicAgent):
             elif tmpY < 0 :
                 self.move2(-1, -1)
             else:
-                self.move2(-1, 0)       
+                self.move2(-1, 0)     
         
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ###
 ### ### ### ### ### ### ### AJOUTS ### ### ### ### ### ### ###
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ###
 
-#ajoute des elements du terrain au coordoné donné
+#bouge dans la direction de la ressource la plus proche
 def setCoord(x_offset, y_offset, terrain, hauteur):
     for x in range( len( terrain[0] ) ):
         for y in range( len( terrain ) ):
@@ -695,7 +731,7 @@ def setCoord(x_offset, y_offset, terrain, hauteur):
             setHeightAt( x+x_offset, y+y_offset, hauteur[x][y] )
             setObjectAt( x+x_offset, y+y_offset, -1 ) # add a virtual object: not displayed, but used to forbid agent(s) to come here.
 
-#ajoute des elements du terrain au coordoné donné mais version cumulative
+#bouge dans la direction de la ressource la plus proche
 def setCoord2(x_offset, y_offset, terrain, hauteur):# version accumulative
     for x in range( len( terrain[0] ) ):
         for y in range( len( terrain ) ):
@@ -828,7 +864,7 @@ def multMatrix(M1,M2):
 def randCollePattern(offsetX,offsetY, listpattern) :
     patternTerrain,patternHauteur=listpattern[randint(0,len(listpattern)-1)] #on prend l'element et on defait le couple
 
-    #opelem gauss colone pour choisir l'orientation 
+    #opelem gauss colone pour choisir l'orientation
     randrotC=rotation[randint(0,1)] 
     patternTerrain,patternHauteur=multMatrix(patternTerrain,randrotC),multMatrix(patternHauteur,randrotC)
 
@@ -836,26 +872,25 @@ def randCollePattern(offsetX,offsetY, listpattern) :
     randrotL=rotation[randint(0,1)] 
     patternTerrain,patternHauteur=multMatrix(randrotL,patternTerrain),multMatrix(randrotL,patternHauteur)
 
-    #on colle le pattern sur la map au coordonné
+    #on colle le pattern sur la map au coord
     setCoord2(offsetX, offsetY,patternTerrain,patternHauteur)
     return
 
 def initWorld():
     global xAgent, yAgent
 
-    ##on prend un pattern au hasard et on colle au milieux de la map
+    #on prend un pattern au hasard et on colle au milieux de la map
     X=(worldHeight//2-1)
     Y=(worldWidth//2-1)
     for i in range(worldHeight//3): #c'est ici qu'on regle de ratio de terre
-        ##on repete l'operation factoriel taille de la map pour avoir une terre pleine
-        ##ile en forme de carre
+        #on repete l'operation factoriel taille de la map pour avoir une terre pleine
+        #ile en forme de carre
         [randCollePattern(  (X+randint((-i) ,(i)))%(worldHeight-(5+3))+3 ,(Y+randint((-i) ,(i)))%(worldWidth-(5+3))+3 , patternmap) for y in range(2*i)] 
-        ##ile en forme d'etoile
-        ##[randCollePattern(  (X+i*[1,-1,0][randint(0,2)]+randint((-3),(3)))%(worldHeight-(5+3))+3 ,(Y+i*[1,-1,0][randint(0,2)]+randint((-3),(3)))%(worldWidth-(5+3))+3 , patternmap) for y in range(i)] 
+        #ile en forme d'etoile
+        #[randCollePattern(  (X+i*[1,-1,0][randint(0,2)]+randint((-3),(3)))%(worldHeight-(5+3))+3 ,(Y+i*[1,-1,0][randint(0,2)]+randint((-3),(3)))%(worldWidth-(5+3))+3 , patternmap) for y in range(i)] 
 
-    #ca on la garder car c'est symbolique c'est le bout de terre et l'arbre qui ne partira jamais a moins qu'il soit recouvert
-    x_offset = 4
-    y_offset = 13
+    x_offset = 10
+    y_offset = 0
     for x in range( len( building2TerrainMap[0] ) ):
         for y in range( len( building2TerrainMap ) ):
             setTerrainAt( x+x_offset, y+y_offset, building2TerrainMap[y][x] )
@@ -863,13 +898,11 @@ def initWorld():
             setObjectAt( x+x_offset, y+y_offset, -1 ) # add a virtual object: not displayed, but used to forbid agent(s) to come here.
     setObjectAt( x_offset+3, y_offset+4, 7 )
 
-    #initialisation agents
     for i in range(Poisson.minFish):
         agentsInformation['agents'].append(Poisson(fishId))
     for i in range(Ours.minBear):
         agentsInformation['agents'].append(Ours(bearId))
 
-    #initialisation arbre
     nbTrees =  math.ceil(CONCENTRATION*pourcentageArbre ) 
     #print("ARBRE:",nbTrees)
     for i in range(nbTrees):
@@ -881,7 +914,6 @@ def initWorld():
         setObjectAt(x,y,treeId)
         treeList.append((x, y))
 
-    #initialisation miel
     nbHoney = math.ceil(CONCENTRATION*pourcentageMiel)
     for i in range(nbHoney):
         x = randint(0,getWorldWidth()-1)
@@ -892,7 +924,8 @@ def initWorld():
         setObjectAt(x,y,honeyId)
         honeyPos.append((x, y))
 
-#gere l'affichage et gere la fonction des vagues
+##
+#gere l'affichage et les vagues
 def stepWorld( it = 0 ):
     global xAgent, yAgent, xViewOffset, yViewOffset
 
@@ -933,12 +966,14 @@ def stepWorld( it = 0 ):
                 if getObjectAt( xTile , yTile , level)  > 0: # object on terrain?
                     screen.blit( objectType[ getObjectAt( xTile , yTile, level) ] , (xScreen, yScreen - heightMultiplier*(level+1) ))
 
-            if getAgentAt( xTile, yTile ) != 0: # agent on terrain?
+            if getAgentAt( xTile, yTile ) ==cursorID: # agent on terrain?#ici
+                screen.blit( agentType[ getAgentAt( xTile, yTile ) ] , (xScreen, yScreen  ))
+            elif getAgentAt( xTile, yTile ) != 0: # agent on terrain?
                 screen.blit( agentType[ getAgentAt( xTile, yTile ) ] , (xScreen, yScreen - heightMultiplier ))
 
     return
 
-#fonction qui gère les mouvement des agents
+#fonction qui gere le mouvement des agents
 def stepAgents(it = 0):
     # move agent
     if it % (maxFps/10) == 0:
@@ -963,11 +998,12 @@ def stepAgents(it = 0):
             #if random() < 0.08:
             a.reproduce()
     return
+
 ### ### ### ### ### ### ### #### ### ### ### ### ### ### ### ###
 ### ### ### ### ### ### ### FIRE ### ### ### ### ### ### ### ###
 ### ### ### ### ### ### ### #### ### ### ### ### ### ### ### ###
 
-#fonction depart de feut sur un arbre au hasard
+#fonction qui lance les depart de feu sur un arbre aléatoire
 def startFire():
     if len(treeList) > 0:
         shuffle(treeList)
@@ -978,7 +1014,7 @@ def startFire():
         burningTreeList.append((x, y))
         return x, y 
 
-#fonction qui fait un repar de deux ou on veut, avec moderation
+#fonction qui met un feu ou on veut, a utiliser avec modération
 def startFire2(x, y):
     setObjectAt(x,y,noObjectId)
     setObjectAt(x,y,burningTreeId)
@@ -986,7 +1022,7 @@ def startFire2(x, y):
     burningTreeList.append((x, y))
     return x, y 
 
-#fonction de propagation du feu
+#focntion de propagation du feu selon un rayon donné
 def spreadFire(rayon = 2):
     moore = {i for i in range(-rayon,rayon+1)}
     copyTree = copy.deepcopy(treeList)
@@ -1006,11 +1042,80 @@ def spreadFire(rayon = 2):
     burningTreeList.clear()
     return newBurningTreeList
 
+#fonction de conversion de pixel en coord isometrique
+def get_selected_tile(mouse_x, mouse_y, xScreenOffset, yScreenOffset, tileTotalWidth, tileVisibleHeight, height):
+    mouse_x -= xScreenOffset
+    mouse_y -= yScreenOffset
+    s=48/40
+    s1=s
+    xTile = (( mouse_x*s1 + 2 * mouse_y) ) // (tileTotalWidth+4)
+    yTile = ((2 * mouse_y -  mouse_x*s + height)//2 ) // tileVisibleHeight
+
+    return (int(xTile-1)+xViewOffset),( int(yTile )+yViewOffset)
+
+#focntion qui fait l'affichage de la souris et de ces composante
+def MouseObject(font):
+    global cursor_x
+    global cursor_y
+    mouse_x,mouse_y=pygame.mouse.get_pos()
+    xTile,yTile=get_selected_tile(mouse_x, mouse_y,xScreenOffset,yScreenOffset,tileTotalWidth,tileVisibleHeight,0)
+
+    height = 1 * heightMultiplier
+    # xScreen = xScreenOffset + mouse_x * tileTotalWidth / 2 - mouse_y * tileTotalWidth / 2
+    # yScreen = yScreenOffset + mouse_y * tileVisibleHeight / 2 + mouse_x * tileVisibleHeight / 2 - height
+    # xObjectWidth=int(tileTotalWidth*scaleMultiplier)
+    # yObjectHeiht=int(tileTotalHeight*scaleMultiplier)
+    #image = pygame.transform.scale(image, (int(tileTotalWidth*scaleMultiplier), int(tileTotalHeight*scaleMultiplier)))
+    #screen.blit( objectType[ getObjectAt( xTile , yTile, level) ] , (xScreen, yScreen - heightMultiplier*(level+1) ))
+    #(xScreen, yScreen - heightMultiplier*(level+1)
+
+    sfc = font.render(f"cursor coord : ({xTile},{yTile})", True, (255, 255, 255))
+    screen.blit(sfc, (0, 120))
+    scf2=font.render(f"Offset : ({xScreenOffset},{yViewOffset})", True, (255, 255, 255))
+    screen.blit(scf2,(0,140))
+    scf3=font.render(f"showing map size : ({viewWidth}x{viewHeight})", True, (255, 255, 255))
+    screen.blit(scf3,(0,160))
+
+    #permet de voir la position des objects
+    if((0<=xTile and xTile<worldWidth) and (0<=yTile and yTile<worldHeight) ): 
+        setAgentAt(cursor_x,cursor_y,noAgentId)
+        cursor_x=xTile
+        cursor_y=yTile
+        setAgentAt(cursor_x,cursor_y,cursorID)
+
+#focntion qui gère les action du joueur
+def mouseAction(cursor_x,cursor_y):
+    if getTerrainAt(cursor_x, cursor_y)==waterId:
+            if (cursor_x, cursor_y) in shitList:
+                shitList.remove((cursor_x, cursor_y))
+                setObjectAt(cursor_x, cursor_y, noObjectId)
+    if getTerrainAt(cursor_x, cursor_y)==grassId:
+        if (cursor_x, cursor_y) in shitList:
+            shitList.remove((cursor_x, cursor_y))
+            setObjectAt(cursor_x, cursor_y, noObjectId)
+            setObjectAt(cursor_x, cursor_y,treeId)
+            treeList.append((cursor_x,cursor_y))
+
+    if (cursor_x, cursor_y) in burningTreeList:
+        burningTreeList.remove((cursor_x, cursor_y))
+        setObjectAt(cursor_x, cursor_y, noObjectId)
+        setObjectAt(cursor_x, cursor_y,treeId)#ca devient de meilleur arbre car engrais
+        treeList.append((cursor_x,cursor_y))
+
+    if (cursor_x, cursor_y) in shitTreeList:
+        shitTreeList.remove((cursor_x, cursor_y))
+        setObjectAt(cursor_x, cursor_y, noObjectId)
+        setObjectAt(cursor_x, cursor_y,7)#ca devient de meilleur arbre car engrais
+        treeList.append((cursor_x,cursor_y))
+
+        
+
+
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ###
 ### ### ### ### ### ### COMPTEUR ### ### ### ### ### ### ### ##
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ###
 
-#focntion d'affichage dynamique
+#fonction d'affichage dynamique
 def MajScore(font,it):
     a=getSameKind(bearId)
     b=getSameKind(fishId)
@@ -1023,16 +1128,18 @@ def MajScore(font,it):
     screen.blit(ScArbre,(0,40))
     csvappend(filename,[[it, a,b,c]])
 
-#affichage de fin
+#fonction d'affichage de fin
 def Fin(font):
     affiche = font.render(f"Game Over", True, (255, 255, 255))
     screen.blit(affiche, (((screenWidth-6*37)/2), 2*37))
 
-#pause le jeux 
+#pause la jeux
 def Pause():
     pause=True
     
     while pause==True:
+        pygame.draw.rect(screen, (0,0,0), pygame.Rect(0, 120, 37*5, 150))
+        MouseObject(font)
         for event in pygame.event.get():
             #quitte la simu quand on veut
             if event.type == QUIT:
@@ -1046,14 +1153,13 @@ def Pause():
                 #barra space: pour dépause
                 if event.key == K_SPACE:
                     pause=False
+        pygame.display.flip()
 
 
 
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ###
+### ### ### ### ### boucle du jeux  ### ### ### ### ### ### ###
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ###
-### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ###
-
-#boucle du jeux ~ le main
 
 timestamp = datetime.datetime.now().timestamp()
 
@@ -1076,8 +1182,6 @@ while userExit == False:
         timeStamp = datetime.datetime.now().timestamp()
         itStamp = it
 
-    #screen.blit(pygame.font.render(str(currentFps), True, (255,255,255)), (screenWidth-100, screenHeight-50))
-
     stepWorld(it)
 
     if treeList==[] and burningTreeList ==[]:#condition de game over
@@ -1085,13 +1189,11 @@ while userExit == False:
     else:
         stepAgents(it)
 
-    #if getSameKind(fishId) == 0:
-    #setFire()
-    if random() < (len(shitList) + len(shitTreeList)) / (5*len(treeList)+1):
+    if random() < (len(shitList) + len(shitTreeList)) / (100*len(treeList)+1):
         startFire()
     if(it%150==0):
         burningTreeList =spreadFire()
-
+    
     ####################Key COMMAND######################
     # continuous stroke
     keys = pygame.key.get_pressed()
@@ -1130,12 +1232,13 @@ while userExit == False:
             elif event.key == pygame.K_n and pygame.key.get_mods() & pygame.KMOD_SHIFT:
                 addNoise +=1
                 print ("noise is",addNoise%3==0)
+            #shift+a: pour mettre l'affichage
+            elif pygame.key.get_mods() & pygame.KMOD_SHIFT and event.key == pygame.K_a:
+                Affichage=not Affichage
             #s: prend des screenshots
             elif event.key == pygame.K_s:
                 pygame.image.save(screen, "capture"+str(it)+".png")
-            #shift+s: pour mettre l'affichage
-            elif event.key == pygame.K_s and pygame.key.get_mods() & pygame.KMOD_SHIFT:
-                Affichage=(Affichage==False)#equivalent a not(Affichage)
+            
             #v: pour verbose (afficher les details)
             elif event.key == pygame.K_v:
                 verbose = not(verbose)
@@ -1150,7 +1253,7 @@ while userExit == False:
                 if verbose:
                     print("View at (",xViewOffset ,",",yViewOffset,")")
             elif event.key == pygame.K_RIGHT and pygame.key.get_mods() & pygame.KMOD_SHIFT and xViewOffset + viewWidth < getWorldWidth() :
-                xViewOffsevt = (xViewOffset + 1 ) % getWorldWidth()
+                xViewOffset = (xViewOffset + 1 ) % getWorldWidth()
                 if verbose:
                     print("View at (",xViewOffset ,",",yViewOffset,")")
             elif event.key == pygame.K_DOWN and pygame.key.get_mods() & pygame.KMOD_SHIFT and yViewOffset + viewHeight < getWorldHeight():
@@ -1175,8 +1278,30 @@ while userExit == False:
                     viewHeight = viewHeight + 1
                 if verbose:
                     print ("View surface is (",viewWidth,",",viewHeight,")")
+        
     ##################FIN KEY COMMAND#########################################
-    if Affichage and treeList !=[] or burningTreeList != []:
+    #character
+    mouse_x, mouse_y = pygame.mouse.get_pos()
+    cdistance = math.sqrt((mouse_x - character_x) ** 2 + (mouse_y - character_y) ** 2) 
+    if it==0: # permet d'eviter une erreur
+        speed_x =1
+        speed_y =1
+    else:
+        speed_x = cdistance / 11 * (mouse_x - character_x) / cdistance
+        speed_y = cdistance / 11 * (mouse_y - character_y) / cdistance
+    character_x += speed_x
+    character_y += speed_y
+    if pygame.mouse.get_pressed()[0]:#if event.type == MOUSEBUTTONDOWN:
+        cimage=characterType[2]
+        mouseAction(cursor_x,cursor_y)
+    else:
+        cimage=characterType[1]
+        if cdistance<32 and cdistance>-32:
+            cimage=characterType[0]
+    screen.blit(cimage, (character_x - character_width / 2, character_y - character_height / 2))
+
+    MouseObject(font)
+    if Affichage:
         MajScore(font, it)
     pygame.display.flip()
     
