@@ -460,6 +460,7 @@ class Poisson(BasicAgent):
             setAgentAt(self.x,self.y,noAgentId)#efface l'ancienne pos
             self.x = xNew
             self.y = yNew
+            self.eatCaca()
             setAgentAt(self.x,self.y,self.type)#cree la nouvelle pos
             setFishPheromonesAt(self.x, self.y, 1)
         if verbose == True:
@@ -478,6 +479,7 @@ class Poisson(BasicAgent):
             setAgentAt(self.x,self.y,noAgentId)
             self.x = xNew
             self.y = yNew
+            self.eatCaca()
             setAgentAt(self.x,self.y,self.type)
             setFishPheromonesAt(self.x, self.y, 1)
         if verbose == True:
