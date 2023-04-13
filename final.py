@@ -44,7 +44,7 @@ filename = sys.argv[1] #le fichier entre en param
 #Creation entete du fichier et vide le fichier
 csvwrite(filename, [["#it",'Ours', 'Poisson', 'Arbre']])
 
-versionTag = "2023-03-19_3h03"
+versionTag = "2023-04-13_8h28"
 
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ###
 ### ### ### ### ### ### ### ### ### ### ### ### ### ### ### ###
