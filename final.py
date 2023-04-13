@@ -430,7 +430,7 @@ class Poisson(BasicAgent):
     fishEnergy = 30
     maxFish = round(CONCENTRATION*pourcentageArbre)//(3*size)
     minFish = round(CONCENTRATION*0.008)
-    pReprodFish = 0.0005 
+    pReprodFish = 0.001#0.0005 
     def __init__(self, imageId = 2, x = None, y = None):
         BasicAgent.__init__(self, imageId, x, y, Poisson.fishEnergy)
 
